@@ -1,0 +1,13 @@
+{
+  "version": "2.4.0",
+  "versionCode": 240,
+  "filename": "SriVasanJewellers-Admin.apk",
+  "filesizeBytes": 6003826,
+  "filesizeFormatted": "5.73 MB",
+  "sha256": "d22d988367370fa454575f63b4cf4efe2fb4d8a409b9bc6447fbccebbcce2f6d",
+  "releasedAt": "2026-12-22T08:27:20.774Z",
+  "downloadUrl": "/downloads/SriVasanJewellers-Admin.apk",
+  "minAndroidVersion": "Android 8.0 (API 26)",
+  "signed": true,
+  "buildType": "capacitor-android"
+}
