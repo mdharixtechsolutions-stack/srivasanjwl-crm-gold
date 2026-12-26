@@ -1,0 +1,11 @@
+{
+  "appId": "com.srivasanjewellers.admin",
+  "appName": "Sri Vasan Jewellers Admin",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "url": "https://srivasanjwl.harixtechsolutions.com",
+    "androidScheme": "https",
+    "cleartext": false
+  }
+}
