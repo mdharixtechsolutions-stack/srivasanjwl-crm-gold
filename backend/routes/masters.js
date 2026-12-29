@@ -97,7 +97,7 @@ router.delete('/branches/:id', requirePermission('masters'), handleDeleteLocatio
 router.get('/geo-locations', (req, res) => {
   const store = getStore();
   if (!store.geo_locations) {
-    store.geo_locations = { states: [], districts: [], cities: [], taluks: [] };
+    store.geo_locations = { states: [], districts: [], cities: [], taluks: [], areas: [] };
   }
   res.json(store.geo_locations);
 });
@@ -106,11 +106,11 @@ router.post('/geo-locations/:entity', requirePermission('masters'), (req, res) =
   const { entity } = req.params;
   const store = getStore();
   if (!store.geo_locations) {
-    store.geo_locations = { states: [], districts: [], cities: [], taluks: [] };
+    store.geo_locations = { states: [], districts: [], cities: [], taluks: [], areas: [] };
   }
   const targetList = store.geo_locations[entity];
   if (!Array.isArray(targetList)) {
-    return res.status(400).json({ error: `Invalid geo-location entity: ${entity}. Must be states, districts, cities, or taluks.` });
+    return res.status(400).json({ error: `Invalid geo-location entity: ${entity}. Must be states, districts, cities, taluks, or areas.` });
   }
 
   const { name, code, state_id, state_name, district_id, city_id } = req.body;
@@ -119,11 +119,24 @@ router.post('/geo-locations/:entity', requirePermission('masters'), (req, res) =
   }
 
   const cleanName = String(name).trim();
+  const cleanCode = code ? String(code).trim().toUpperCase().replace(/[^A-Z0-9-]+/g, '-').replace(/^-|-$/g, '') : '';
+  if (entity === 'areas' && !cleanCode) {
+    return res.status(400).json({ error: 'An English area code is required' });
+  }
+  if (entity === 'areas' && !/^[\u0B80-\u0BFF\s.]+$/u.test(cleanName)) {
+    return res.status(400).json({ error: 'Area names must use Tamil letters only' });
+  }
+  if (entity === 'areas' && !state_id) {
+    return res.status(400).json({ error: 'Parent state is required for an area' });
+  }
+  if (entity === 'areas' && targetList.some((item) => item.code === cleanCode || String(item.name).trim() === cleanName)) {
+    return res.status(409).json({ error: 'An area with this name or code already exists' });
+  }
   const nextId = `${entity.slice(0, 3).toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
   const newItem = {
-    id: req.body.id || nextId,
+    id: entity === 'areas' ? `AREA-${cleanCode}` : (req.body.id || nextId),
     name: cleanName,
-    ...(code ? { code: String(code).trim().toUpperCase() } : {}),
+    ...(cleanCode ? { code: cleanCode } : {}),
     ...(state_id ? { state_id } : {}),
     ...(state_name ? { state_name } : {}),
     ...(district_id ? { district_id } : {}),

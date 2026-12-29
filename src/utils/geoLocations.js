@@ -1,8 +1,9 @@
 /**
  * Sri Vasan Jewellers Geographical Hierarchy Data & Utilities
  * State -> District -> City -> Taluk (Cascading hierarchy)
- * Area is handled as a free-text manual input field.
+ * Area Master records are linked directly to their parent state.
  */
+import { AREA_MASTER_LOCATIONS } from '../../shared/areaMasterLocations.js';
 
 export const DEFAULT_GEO_LOCATIONS = {
   states: [
@@ -84,7 +85,8 @@ export const DEFAULT_GEO_LOCATIONS = {
     { id: 'TLK-KOC', city_id: 'CITY-KOC', district_id: 'KL-EKM', state_id: 'KL', name: 'Kochi' },
     { id: 'TLK-VSP', city_id: 'CITY-VSP', district_id: 'AP-VSP', state_id: 'AP', name: 'Visakhapatnam Urban' },
     { id: 'TLK-HYD', city_id: 'CITY-HYD', district_id: 'TS-HYD', state_id: 'TS', name: 'Secunderabad' }
-  ]
+  ],
+  areas: AREA_MASTER_LOCATIONS
 };
 
 let cachedGeoLocations = { ...DEFAULT_GEO_LOCATIONS };
@@ -102,7 +104,8 @@ export function setCachedGeoLocations(data) {
       states: Array.isArray(data.states) && data.states.length > 0 ? data.states : DEFAULT_GEO_LOCATIONS.states,
       districts: Array.isArray(data.districts) && data.districts.length > 0 ? data.districts : DEFAULT_GEO_LOCATIONS.districts,
       cities: Array.isArray(data.cities) && data.cities.length > 0 ? data.cities : DEFAULT_GEO_LOCATIONS.cities,
-      taluks: Array.isArray(data.taluks) && data.taluks.length > 0 ? data.taluks : DEFAULT_GEO_LOCATIONS.taluks
+      taluks: Array.isArray(data.taluks) && data.taluks.length > 0 ? data.taluks : DEFAULT_GEO_LOCATIONS.taluks,
+      areas: Array.isArray(data.areas) ? data.areas : DEFAULT_GEO_LOCATIONS.areas
     };
     geoListeners.forEach((fn) => {
       try {

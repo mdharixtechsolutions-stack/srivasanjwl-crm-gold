@@ -61,7 +61,7 @@ export default function MastersView({
 
   // Geographical Locations Master State (State -> District -> City -> Taluk)
   const [geoData, setGeoData] = useState(DEFAULT_GEO_LOCATIONS);
-  const [geoActiveLevel, setGeoActiveLevel] = useState('all'); // 'all' | 'states' | 'districts' | 'cities' | 'taluks'
+  const [geoActiveLevel, setGeoActiveLevel] = useState('all'); // all | states | districts | cities | taluks | areas
   const [geoSelectedState, setGeoSelectedState] = useState('TN');
   const [geoSelectedDistrict, setGeoSelectedDistrict] = useState('TN-CHN');
   const [geoSelectedCity, setGeoSelectedCity] = useState('CITY-CHN');
@@ -170,7 +170,7 @@ export default function MastersView({
     if (activeTab === 'geo_locations') {
       setEditingGeoItem(null);
       setGeoForm({
-        level: geoActiveLevel !== 'all' ? geoActiveLevel : 'districts',
+        level: geoActiveLevel !== 'all' ? geoActiveLevel : 'areas',
         name: '',
         code: '',
         state_id: geoSelectedState || 'TN',
@@ -362,10 +362,16 @@ export default function MastersView({
     const payload = {
       name: geoForm.name.trim(),
       ...(geoForm.code ? { code: geoForm.code.trim().toUpperCase() } : {}),
+      ...(entity === 'areas' && geoForm.code ? { id: `AREA-${geoForm.code.trim().toUpperCase()}` } : {}),
       ...(entity !== 'states' ? { state_id: geoForm.state_id, state_name: geoData.states.find(s => s.id === geoForm.state_id)?.name || 'Tamil Nadu' } : {}),
       ...(entity === 'cities' || entity === 'taluks' ? { district_id: geoForm.district_id } : {}),
       ...(entity === 'taluks' ? { city_id: geoForm.city_id } : {})
     };
+
+    if (entity === 'areas' && !/^[\u0B80-\u0BFF\s.]+$/u.test(payload.name)) {
+      alert('Enter the area name using Tamil letters only.');
+      return;
+    }
 
     try {
       if (editingGeoItem) {
@@ -489,9 +495,9 @@ export default function MastersView({
       subtitle: 'Manage shop branches, regional vault hubs, and safe warehouse capacities.'
     },
     geo_locations: {
-      badge: 'LOCATIONS MASTER',
-      title: 'Locations Master',
-      subtitle: 'Manage cascading administrative locations: State -> District -> City -> Taluk (Area is free-text).'
+      badge: 'AREA MASTER',
+      title: 'Area Master',
+      subtitle: 'Manage states, districts, cities, taluks, and Tamil Nadu area locations.'
     },
     schemes: {
       badge: 'SCHEME MASTER',
@@ -566,6 +572,17 @@ export default function MastersView({
       list.push(...taluks);
     }
 
+    if (geoActiveLevel === 'all' || geoActiveLevel === 'areas') {
+      const areas = (geoData.areas || [])
+        .filter(area => geoSelectedState === 'all' || area.state_id === geoSelectedState)
+        .map(area => ({
+          ...area,
+          _level: 'areas',
+          _parent: area.state_name || area.state_id
+        }));
+      list.push(...areas);
+    }
+
     if (q) {
       list = list.filter(item =>
         item.name?.toLowerCase().includes(q) ||
@@ -605,7 +622,7 @@ export default function MastersView({
             className="flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-xl shadow-xs transition-all hover:scale-[1.01] cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>Create {activeTab === 'branches' || activeTab === 'locations' ? 'Branch' : activeTab === 'geo_locations' ? 'Location' : activeTab === 'schemes' ? 'Scheme' : activeTab === 'associates' ? 'Associate Bank' : 'Jewel Item'}</span>
+            <span>Create {activeTab === 'branches' || activeTab === 'locations' ? 'Branch' : activeTab === 'geo_locations' ? 'Area Location' : activeTab === 'schemes' ? 'Scheme' : activeTab === 'associates' ? 'Associate Bank' : 'Jewel Item'}</span>
           </button>
         )}
       </div>
@@ -687,7 +704,7 @@ export default function MastersView({
                 </h4>
                 <p className="text-xs text-slate-600 mt-1 max-w-2xl leading-relaxed">
                   Configures the dependent address dropdowns across <span className="font-bold text-slate-800">Customer Registration</span> and <span className="font-bold text-slate-800">Gold Loan Entry</span>.
-                  Selecting a State automatically filters Districts; selecting a District filters Cities; selecting a City filters Taluks. <span className="font-bold text-amber-800">Area</span> is a free-text manual input field.
+                  Selecting a State filters its locations. Area records are managed here and linked directly to their parent state.
                 </p>
               </div>
             </div>
@@ -705,6 +722,9 @@ export default function MastersView({
               <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-2xs">
                 {geoData.taluks?.length || 0} Taluks
               </span>
+              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-2xs">
+                {geoData.areas?.length || 0} Areas
+              </span>
             </div>
           </div>
 
@@ -712,11 +732,12 @@ export default function MastersView({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
             <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold">
               {[
-                { id: 'all', label: `All Locations (${(geoData.states?.length || 0) + (geoData.districts?.length || 0) + (geoData.cities?.length || 0) + (geoData.taluks?.length || 0)})` },
+                { id: 'all', label: `All Locations (${(geoData.states?.length || 0) + (geoData.districts?.length || 0) + (geoData.cities?.length || 0) + (geoData.taluks?.length || 0) + (geoData.areas?.length || 0)})` },
                 { id: 'states', label: `States (${geoData.states?.length || 0})` },
                 { id: 'districts', label: `Districts (${geoData.districts?.length || 0})` },
                 { id: 'cities', label: `Cities (${geoData.cities?.length || 0})` },
-                { id: 'taluks', label: `Taluks (${geoData.taluks?.length || 0})` }
+                { id: 'taluks', label: `Taluks (${geoData.taluks?.length || 0})` },
+                { id: 'areas', label: `Areas (${geoData.areas?.length || 0})` }
               ].map((lvl) => (
                 <button
                   key={lvl.id}
@@ -737,7 +758,7 @@ export default function MastersView({
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
-                placeholder="Search state, district, city, taluk..."
+                placeholder="Search state, district, city, taluk, area..."
                 value={geoSearch}
                 onChange={(e) => setGeoSearch(e.target.value)}
                 className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-amber-500 focus:outline-none"
@@ -841,7 +862,9 @@ export default function MastersView({
                               ? 'bg-blue-50 text-blue-900 border-blue-200'
                               : item._level === 'cities'
                                 ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                                : 'bg-purple-50 text-purple-900 border-purple-200'
+                                : item._level === 'taluks'
+                                  ? 'bg-purple-50 text-purple-900 border-purple-200'
+                                  : 'bg-rose-50 text-rose-900 border-rose-200'
                         }`}>
                           {item._level.slice(0, -1)}
                         </span>
@@ -2156,7 +2179,7 @@ export default function MastersView({
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-amber-600" />
                 <h3 className="font-extrabold text-base text-slate-900">
-                  {editingGeoItem ? 'Edit Location' : 'Add New Location'}
+                  {editingGeoItem ? `Edit ${geoForm.level === 'areas' ? 'Area Location' : 'Location'}` : `Add New ${geoForm.level === 'areas' ? 'Area Location' : 'Location'}`}
                 </h3>
               </div>
               <button
@@ -2175,12 +2198,13 @@ export default function MastersView({
               {/* Level Selector */}
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Location Level *</label>
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-5 gap-1.5">
                   {[
                     { id: 'states', label: 'State' },
                     { id: 'districts', label: 'District' },
                     { id: 'cities', label: 'City' },
-                    { id: 'taluks', label: 'Taluk' }
+                    { id: 'taluks', label: 'Taluk' },
+                    { id: 'areas', label: 'Area' }
                   ].map((lvl) => (
                     <button
                       key={lvl.id}
@@ -2202,7 +2226,7 @@ export default function MastersView({
               {/* Parent Selector based on Level */}
               {geoForm.level !== 'states' && (
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">State *</label>
+                  <label className="block font-bold text-slate-700 mb-1">{geoForm.level === 'areas' ? 'Parent Geography *' : 'State *'}</label>
                   <select
                     value={geoForm.state_id}
                     onChange={(e) => {
@@ -2275,13 +2299,13 @@ export default function MastersView({
               {/* Location Name */}
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
-                  {geoForm.level === 'states' ? 'State Name' : geoForm.level === 'districts' ? 'District Name' : geoForm.level === 'cities' ? 'City Name' : 'Taluk Name'} *
+                  {geoForm.level === 'states' ? 'State Name' : geoForm.level === 'districts' ? 'District Name' : geoForm.level === 'cities' ? 'City Name' : geoForm.level === 'taluks' ? 'Taluk Name' : 'Area Name'} *
                 </label>
                 <input
                   type="text"
                   value={geoForm.name}
                   onChange={(e) => setGeoForm({ ...geoForm, name: e.target.value })}
-                  placeholder={`e.g. ${geoForm.level === 'states' ? 'Tamil Nadu' : geoForm.level === 'districts' ? 'Chennai' : geoForm.level === 'cities' ? 'Tambaram' : 'Mambalam'}`}
+                  placeholder={geoForm.level === 'areas' ? 'தமிழில் பகுதி பெயர்' : `e.g. ${geoForm.level === 'states' ? 'Tamil Nadu' : geoForm.level === 'districts' ? 'Chennai' : geoForm.level === 'cities' ? 'Tambaram' : 'Mambalam'}`}
                   className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-none font-semibold"
                   required
                 />
@@ -2303,10 +2327,34 @@ export default function MastersView({
                 </div>
               )}
 
-              <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] text-amber-900">
-                <span className="font-bold block">💡 Note on Area / Street:</span>
-                <span>Area is kept as a free-text manual input field in Customer Profile and Pledge Form so customers can enter specific street, building, or village names without restriction.</span>
-              </div>
+              {geoForm.level === 'areas' && (
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">English Code / ID *</label>
+                  <input
+                    type="text"
+                    value={geoForm.code}
+                    onChange={(e) => setGeoForm({ ...geoForm, code: e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '-') })}
+                    placeholder="e.g. KATTUMAVADI"
+                    pattern="[A-Z0-9-]+"
+                    title="Use English letters, numbers, and hyphens."
+                    disabled={Boolean(editingGeoItem)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono font-bold uppercase focus:bg-white focus:border-amber-500 focus:outline-none"
+                    required
+                  />
+                  <p className="mt-1 text-[10px] text-slate-500">The saved ID will be AREA-{geoForm.code || 'CODE'}.</p>
+                </div>
+              )}
+
+              {geoForm.level === 'areas' ? (
+                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] text-amber-900">
+                  Area name must be entered in Tamil. Its English code creates a stable AREA code / ID under Tamil Nadu.
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-[11px] text-amber-900">
+                  <span className="font-bold block">💡 Note on Area / Street:</span>
+                  <span>Area is kept as a free-text manual input field in Customer Profile and Pledge Form so customers can enter specific street, building, or village names without restriction.</span>
+                </div>
+              )}
 
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
@@ -2323,7 +2371,7 @@ export default function MastersView({
                   type="submit"
                   className="px-5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold cursor-pointer"
                 >
-                  {editingGeoItem ? 'Update Location' : 'Save Location'}
+                  {editingGeoItem ? `Update ${geoForm.level === 'areas' ? 'Area Location' : 'Location'}` : `Save ${geoForm.level === 'areas' ? 'Area Location' : 'Location'}`}
                 </button>
               </div>
             </form>

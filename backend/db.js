@@ -10,6 +10,7 @@ import mysql from 'mysql2/promise';
 import { MongoClient } from 'mongodb';
 import dotenv from 'dotenv';
 import { buildEmiSchedule } from './utils/emiUtils.js';
+import { AREA_MASTER_LOCATIONS } from '../shared/areaMasterLocations.js';
 dotenv.config();
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -532,7 +533,8 @@ const store = {
       { id: 'TLK-KOC', city_id: 'CITY-KOC', district_id: 'KL-EKM', state_id: 'KL', name: 'Kochi' },
       { id: 'TLK-VSP', city_id: 'CITY-VSP', district_id: 'AP-VSP', state_id: 'AP', name: 'Visakhapatnam Urban' },
       { id: 'TLK-HYD', city_id: 'CITY-HYD', district_id: 'TS-HYD', state_id: 'TS', name: 'Secunderabad' }
-    ]
+    ],
+    areas: AREA_MASTER_LOCATIONS.map((area) => ({ ...area }))
   },
   ledgers: [
     { id: 1, company_id: 1, company_name: 'Sri Vasan Jewellers', code: 'LED-1001', name: 'Cash in Hand (Safe Vault)', group: 'Current Assets', type: 'Asset', opening_balance: 180000, current_balance: 262400 },
@@ -1172,6 +1174,29 @@ function hydrateStoreFromDisk() {
   }
 }
 
+function ensureAreaMasterLocations() {
+  if (!store.geo_locations || typeof store.geo_locations !== 'object') {
+    store.geo_locations = { states: [], districts: [], cities: [], taluks: [], areas: [] };
+  }
+  if (!Array.isArray(store.geo_locations.areas)) store.geo_locations.areas = [];
+
+  const ids = new Set(store.geo_locations.areas.map((item) => String(item.id || '').toUpperCase()));
+  const codes = new Set(store.geo_locations.areas.map((item) => String(item.code || '').toUpperCase()));
+  const names = new Set(store.geo_locations.areas.map((item) => String(item.name || '').trim()));
+  let changed = false;
+
+  for (const area of AREA_MASTER_LOCATIONS) {
+    if (ids.has(area.id.toUpperCase()) || codes.has(area.code.toUpperCase()) || names.has(area.name)) continue;
+    store.geo_locations.areas.push({ ...area });
+    ids.add(area.id.toUpperCase());
+    codes.add(area.code.toUpperCase());
+    names.add(area.name);
+    changed = true;
+  }
+
+  return changed;
+}
+
 async function syncStoreToMongo() {
   if (!isMongoConnected || !mongoDb) return;
   try {
@@ -1444,9 +1469,11 @@ export async function initDb() {
         if (!Array.isArray(store.staffAttendance)) store.staffAttendance = [];
         if (!Array.isArray(store.staffSalarySlips)) store.staffSalarySlips = [];
         if (!Array.isArray(store.staffLoginLogs)) store.staffLoginLogs = [];
+        if (ensureAreaMasterLocations()) await syncStoreToMongo();
         console.log(`[Sri Vasan Jewellers] Connected to MongoDB Atlas database "${MONGODB_DB_NAME}" and loaded ${docs.length} collections.`);
       } else {
         hydrateStoreFromDisk();
+        ensureAreaMasterLocations();
         await syncStoreToMongo();
         console.log(`[Sri Vasan Jewellers] Connected to MongoDB Atlas database "${MONGODB_DB_NAME}" and seeded initial store collections.`);
       }
@@ -1520,6 +1547,7 @@ export async function initDb() {
     isMySqlConnected = false;
     console.warn(`[Sri Vasan Jewellers] MySQL server not reachable (${err.message}). Using seamless high-fidelity in-memory persistence store.`);
     hydrateStoreFromDisk();
+    if (ensureAreaMasterLocations()) persistStore();
   }
 }
 

@@ -244,7 +244,7 @@ export default function Sidebar({
                     }`}
                   >
                     <MapPin className="w-3.5 h-3.5 shrink-0 opacity-80" />
-                    <span>Locations Master</span>
+                    <span>Area Master</span>
                   </button>
 
                   <button
