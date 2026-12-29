@@ -173,8 +173,8 @@ export default function MastersView({
         level: geoActiveLevel !== 'all' ? geoActiveLevel : 'areas',
         name: '',
         code: '',
-        state_id: geoSelectedState || 'TN',
-        state_name: geoData.states.find(s => s.id === geoSelectedState)?.name || 'Tamil Nadu',
+        state_id: geoActiveLevel === 'all' || geoActiveLevel === 'areas' ? 'TN' : (geoSelectedState || 'TN'),
+        state_name: geoActiveLevel === 'all' || geoActiveLevel === 'areas' ? 'Tamil Nadu' : (geoData.states.find(s => s.id === geoSelectedState)?.name || 'Tamil Nadu'),
         district_id: geoSelectedDistrict || 'TN-CHN',
         city_id: geoSelectedCity || 'CITY-CHN'
       });
@@ -363,7 +363,7 @@ export default function MastersView({
       name: geoForm.name.trim(),
       ...(geoForm.code ? { code: geoForm.code.trim().toUpperCase() } : {}),
       ...(entity === 'areas' && geoForm.code ? { id: `AREA-${geoForm.code.trim().toUpperCase()}` } : {}),
-      ...(entity !== 'states' ? { state_id: geoForm.state_id, state_name: geoData.states.find(s => s.id === geoForm.state_id)?.name || 'Tamil Nadu' } : {}),
+      ...(entity !== 'states' ? { state_id: entity === 'areas' ? 'TN' : geoForm.state_id, state_name: entity === 'areas' ? 'Tamil Nadu' : (geoData.states.find(s => s.id === geoForm.state_id)?.name || 'Tamil Nadu') } : {}),
       ...(entity === 'cities' || entity === 'taluks' ? { district_id: geoForm.district_id } : {}),
       ...(entity === 'taluks' ? { city_id: geoForm.city_id } : {})
     };
@@ -2195,61 +2195,64 @@ export default function MastersView({
             </div>
 
             <form onSubmit={handleSaveGeoItem} className="space-y-3.5 text-xs">
-              {/* Level Selector */}
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Location Level *</label>
-                <div className="grid grid-cols-5 gap-1.5">
-                  {[
-                    { id: 'states', label: 'State' },
-                    { id: 'districts', label: 'District' },
-                    { id: 'cities', label: 'City' },
-                    { id: 'taluks', label: 'Taluk' },
-                    { id: 'areas', label: 'Area' }
-                  ].map((lvl) => (
-                    <button
-                      key={lvl.id}
-                      type="button"
-                      disabled={Boolean(editingGeoItem)}
-                      onClick={() => setGeoForm({ ...geoForm, level: lvl.id })}
-                      className={`py-1.5 px-2 rounded-lg font-bold border transition-all text-center ${
-                        geoForm.level === lvl.id
-                          ? 'bg-[#0B1B3B] text-amber-300 border-[#0B1B3B] shadow-xs'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                      } disabled:opacity-60 cursor-pointer`}
-                    >
-                      {lvl.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              {geoForm.level !== 'areas' && (
+                <>
+                  {/* Level Selector */}
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1">Location Level *</label>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {[
+                        { id: 'states', label: 'State' },
+                        { id: 'districts', label: 'District' },
+                        { id: 'cities', label: 'City' },
+                        { id: 'taluks', label: 'Taluk' }
+                      ].map((lvl) => (
+                        <button
+                          key={lvl.id}
+                          type="button"
+                          disabled={Boolean(editingGeoItem)}
+                          onClick={() => setGeoForm({ ...geoForm, level: lvl.id })}
+                          className={`py-1.5 px-2 rounded-lg font-bold border transition-all text-center ${
+                            geoForm.level === lvl.id
+                              ? 'bg-[#0B1B3B] text-amber-300 border-[#0B1B3B] shadow-xs'
+                              : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                          } disabled:opacity-60 cursor-pointer`}
+                        >
+                          {lvl.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-              {/* Parent Selector based on Level */}
-              {geoForm.level !== 'states' && (
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">{geoForm.level === 'areas' ? 'Parent Geography *' : 'State *'}</label>
-                  <select
-                    value={geoForm.state_id}
-                    onChange={(e) => {
-                      const sId = e.target.value;
-                      const sName = geoData.states.find(s => s.id === sId)?.name || 'Tamil Nadu';
-                      const firstDist = (geoData.districts || []).find(d => d.state_id === sId)?.id || '';
-                      const firstCity = (geoData.cities || []).find(c => c.district_id === firstDist)?.id || '';
-                      setGeoForm({
-                        ...geoForm,
-                        state_id: sId,
-                        state_name: sName,
-                        district_id: firstDist,
-                        city_id: firstCity
-                      });
-                    }}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-none"
-                    required
-                  >
-                    {(geoData.states || []).map((s) => (
-                      <option key={s.id} value={s.id}>{s.name} ({s.code || s.id})</option>
-                    ))}
-                  </select>
-                </div>
+                  {/* Parent Selector based on Level */}
+                  {geoForm.level !== 'states' && (
+                    <div>
+                      <label className="block font-bold text-slate-700 mb-1">State *</label>
+                      <select
+                        value={geoForm.state_id}
+                        onChange={(e) => {
+                          const sId = e.target.value;
+                          const sName = geoData.states.find(s => s.id === sId)?.name || 'Tamil Nadu';
+                          const firstDist = (geoData.districts || []).find(d => d.state_id === sId)?.id || '';
+                          const firstCity = (geoData.cities || []).find(c => c.district_id === firstDist)?.id || '';
+                          setGeoForm({
+                            ...geoForm,
+                            state_id: sId,
+                            state_name: sName,
+                            district_id: firstDist,
+                            city_id: firstCity
+                          });
+                        }}
+                        className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-none"
+                        required
+                      >
+                        {(geoData.states || []).map((s) => (
+                          <option key={s.id} value={s.id}>{s.name} ({s.code || s.id})</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </>
               )}
 
               {(geoForm.level === 'cities' || geoForm.level === 'taluks') && (
