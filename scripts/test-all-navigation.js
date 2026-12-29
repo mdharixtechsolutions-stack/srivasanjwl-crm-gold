@@ -21,7 +21,7 @@ async function testAllNavigation() {
     { name: 'Dashboard Stats', url: '/api/stats' },
     { name: 'Masters - Branch Master (/branches)', url: '/api/masters/branches' },
     { name: 'Masters - Branch Master (/locations)', url: '/api/masters/locations' },
-    { name: 'Masters - Locations Master (/geo-locations)', url: '/api/masters/geo-locations' },
+    { name: 'Masters - Area Master (/geo-locations)', url: '/api/masters/geo-locations' },
     { name: 'Masters - Scheme Master (/schemes)', url: '/api/masters/schemes' },
     { name: 'Masters - Associate Master (/associates)', url: '/api/masters/associates' },
     { name: 'Masters - Jewel Master (/jewels)', url: '/api/masters/jewels' },
