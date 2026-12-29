@@ -311,7 +311,7 @@
     {
       "id": 1,
       "category": "Gold",
-      "item_name": "THODU THONGAL ",
+      "item_name": "தோடு தொங்கல்",
       "standard_purity": "22K (916)",
       "deduction_rule": "Actual Stone Deduction",
       "description": "",
@@ -320,7 +320,421 @@
     {
       "id": 2,
       "category": "Gold",
-      "item_name": "TV MOTHIRAM",
+      "item_name": "T V மோதிரம்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 3,
+      "category": "Gold",
+      "item_name": "ஆரம்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 4,
+      "category": "Gold",
+      "item_name": "பேபி வளையல்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 5,
+      "category": "Gold",
+      "item_name": "பேபி மோதிரம்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 6,
+      "category": "Gold",
+      "item_name": "மோதிரம்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 7,
+      "category": "Gold",
+      "item_name": "D மோதிரம்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 8,
+      "category": "Gold",
+      "item_name": "நெக்லஸ்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 9,
+      "category": "Gold",
+      "item_name": "நெளி வளையல்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 10,
+      "category": "Gold",
+      "item_name": "வளையல்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 11,
+      "category": "Gold",
+      "item_name": "தோடு",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 12,
+      "category": "Gold",
+      "item_name": "தோடு ஜிமிக்கி",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 13,
+      "category": "Gold",
+      "item_name": "ஜிமிக்கி",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 14,
+      "category": "Gold",
+      "item_name": "தொங்கல்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 15,
+      "category": "Gold",
+      "item_name": "மாட்டால்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 16,
+      "category": "Gold",
+      "item_name": "கை செயின்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 17,
+      "category": "Gold",
+      "item_name": "செயின்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 18,
+      "category": "Gold",
+      "item_name": "டாலர் செயின்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 19,
+      "category": "Gold",
+      "item_name": "கை பட்டி",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 20,
+      "category": "Gold",
+      "item_name": "நெத்தி சுட்டி",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 21,
+      "category": "Gold",
+      "item_name": "சோக்கர்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 22,
+      "category": "Gold",
+      "item_name": "கை மாட்டால்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 23,
+      "category": "Gold",
+      "item_name": "கை காது தோடு",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 24,
+      "category": "Gold",
+      "item_name": "சாதா வளையல்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 25,
+      "category": "Silver",
+      "item_name": "வெள்ளி கொலுசு",
+      "standard_purity": "Normal",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 26,
+      "category": "Silver",
+      "item_name": "வெள்ளி காப்பு",
+      "standard_purity": "Normal",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 27,
+      "category": "Silver",
+      "item_name": "வெள்ளி செயின்",
+      "standard_purity": "Normal",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 28,
+      "category": "Silver",
+      "item_name": "வெள்ளி கை செயின்",
+      "standard_purity": "Normal",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 29,
+      "category": "Silver",
+      "item_name": "வெள்ளி",
+      "standard_purity": "Normal",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 30,
+      "category": "Silver",
+      "item_name": "வெள்ளி அருணா",
+      "standard_purity": "Normal",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 31,
+      "category": "Silver",
+      "item_name": "வெள்ளி கடா",
+      "standard_purity": "Normal",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 32,
+      "category": "Silver",
+      "item_name": "வெள்ளி காசு",
+      "standard_purity": "Normal",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 33,
+      "category": "Gold",
+      "item_name": "GOLD COIN",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 34,
+      "category": "Gold",
+      "item_name": "ஸ்டார் தோடு",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 35,
+      "category": "Gold",
+      "item_name": "தாயத்து",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 36,
+      "category": "Gold",
+      "item_name": "காசு",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 37,
+      "category": "Gold",
+      "item_name": "மா பொட்டு",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 38,
+      "category": "Gold",
+      "item_name": "மணி",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 39,
+      "category": "Gold",
+      "item_name": "டாலர்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 40,
+      "category": "Gold",
+      "item_name": "கம்பி மோதிரம்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 41,
+      "category": "Gold",
+      "item_name": "நாணல் குழாய்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 42,
+      "category": "Gold",
+      "item_name": "கரிச மணி",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 43,
+      "category": "Gold",
+      "item_name": "தலை சிட்டி",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 44,
+      "category": "Gold",
+      "item_name": "தோல் காப்பு",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 45,
+      "category": "Gold",
+      "item_name": "செட்டு மோதிரம்",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 46,
+      "category": "Gold",
+      "item_name": "கல் பேசரி",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 47,
+      "category": "Gold",
+      "item_name": "குமிழ் மூக்குத்தி",
+      "standard_purity": "22K (916)",
+      "deduction_rule": "Actual Stone Deduction",
+      "description": "",
+      "is_active": 1
+    },
+    {
+      "id": 48,
+      "category": "Gold",
+      "item_name": "கோஸ் மூக்குத்தி",
       "standard_purity": "22K (916)",
       "deduction_rule": "Actual Stone Deduction",
       "description": "",
@@ -543,10 +957,10 @@
       "check_out_time": "",
       "work_hours": 0,
       "source": "auto_login",
-      "last_login_time": "12:55",
+      "last_login_time": "14:43",
       "remarks": "Auto-marked Present on first login (12:44 IST)",
       "updated_by": "System (Auto Login)",
-      "updated_at": "2026-12-29T07:25:55.013Z"
+      "updated_at": "2026-12-29T09:13:47.922Z"
     },
     {
       "id": 5,
@@ -651,6 +1065,25 @@
   ],
   "staffSalarySlips": [],
   "staffLoginLogs": [
+    {
+      "id": 15,
+      "staff_id": 1,
+      "staff_code": "STF-01",
+      "username": "admin",
+      "full_name": "System Super Administrator",
+      "role": "Super Admin",
+      "branch_id": 1,
+      "branch_name": "Kattumavadi Branch",
+      "login_date": "2026-12-29",
+      "login_month": "2026-12",
+      "login_time": "14:43:47",
+      "login_at": "2026-12-29T09:13:47.922Z",
+      "source": "Web Browser",
+      "device": "Desktop (Google Chrome)",
+      "ip_address": "127.0.0.1",
+      "attendance_auto_marked": false,
+      "status": "success"
+    },
     {
       "id": 14,
       "staff_id": 1,
@@ -1399,6 +1832,519 @@
         "district_id": "TS-HYD",
         "state_id": "TS",
         "name": "Secunderabad"
+      }
+    ],
+    "areas": [
+      {
+        "id": "AREA-KATTUMAVADI",
+        "code": "KATTUMAVADI",
+        "name": "கட்டுமாவடி",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-MUTHAIYA-NAGAR",
+        "code": "MUTHAIYA-NAGAR",
+        "name": "முத்தையா நகர்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-OCHAKKUDI",
+        "code": "OCHAKKUDI",
+        "name": "ஓச்சக்குடி",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-THOPPUVAYAL",
+        "code": "THOPPUVAYAL",
+        "name": "தோப்புவயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-CHELLAPPILLAIYAR",
+        "code": "CHELLAPPILLAIYAR",
+        "name": "செல்லப்பிள்ளையார்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-SOLAIKKADU",
+        "code": "SOLAIKKADU",
+        "name": "சோலைக்காடு",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-VILANGULAM",
+        "code": "VILANGULAM",
+        "name": "விளங்குளம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-VILANGULAM-VADAKKU",
+        "code": "VILANGULAM-VADAKKU",
+        "name": "விளங்குளம் வடக்கு",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KARUPPATTI-KADU",
+        "code": "KARUPPATTI-KADU",
+        "name": "கருப்பட்டிக்காடு",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-ATHANI",
+        "code": "ATHANI",
+        "name": "அத்தாணி",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KALAKKAMANGALAM",
+        "code": "KALAKKAMANGALAM",
+        "name": "கலக்கமங்கலம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KALAKKAMANGALAM-MEL",
+        "code": "KALAKKAMANGALAM-MEL",
+        "name": "கலக்கமங்கலம் மேல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-THIRUVAPPADI",
+        "code": "THIRUVAPPADI",
+        "name": "திருவாப்பாடி",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-PERUMAGALUR",
+        "code": "PERUMAGALUR",
+        "name": "பெருமகளூர்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-THARANGUDI",
+        "code": "THARANGUDI",
+        "name": "தாராங்குடி",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-RETTAVAYAL",
+        "code": "RETTAVAYAL",
+        "name": "ரெட்டவயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-THATTANVAYAL",
+        "code": "THATTANVAYAL",
+        "name": "தட்டான்வயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-AIMAKKANVAYAL",
+        "code": "AIMAKKANVAYAL",
+        "name": "ஐமக்கண்வயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-POONTHOTTAM",
+        "code": "POONTHOTTAM",
+        "name": "பூந்தோட்டம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-MAVILANGAVIYAL",
+        "code": "MAVILANGAVIYAL",
+        "name": "மாவிளங்காவியல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-SINGAVANAM",
+        "code": "SINGAVANAM",
+        "name": "சிங்கவனம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-NILAIYUR",
+        "code": "NILAIYUR",
+        "name": "நிலையூர்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-PETTIVAYAL",
+        "code": "PETTIVAYAL",
+        "name": "பேட்டிவயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-GOPALAPURAM",
+        "code": "GOPALAPURAM",
+        "name": "கோபாலபுரம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-VINAITHEERTHAGOPALAPURAM",
+        "code": "VINAITHEERTHAGOPALAPURAM",
+        "name": "வினைதீர்த்தகோபாலபுரம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-NAMARANGUR",
+        "code": "NAMARANGUR",
+        "name": "நமரங்கூர்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-THINAIYAKKUDI",
+        "code": "THINAIYAKKUDI",
+        "name": "திணையாக்குடி",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-VELLAATTUMANGALAM",
+        "code": "VELLAATTUMANGALAM",
+        "name": "வெள்ளாட்டுமங்கலம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KANDICHANKADU",
+        "code": "KANDICHANKADU",
+        "name": "கண்டிச்சாங்காடு",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-EGANIVAYAL",
+        "code": "EGANIVAYAL",
+        "name": "ஏகனிவயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-EGAPERUMALUR",
+        "code": "EGAPERUMALUR",
+        "name": "ஏகப்பெருமாளூர்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-AADALAI",
+        "code": "AADALAI",
+        "name": "ஆடலை",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-NEM-MELIKKADU",
+        "code": "NEM-MELIKKADU",
+        "name": "நெம் மேலிக்காடு",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-GANESAPURAM",
+        "code": "GANESAPURAM",
+        "name": "கணேசபுரம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KUPP-THEVAN",
+        "code": "KUPP-THEVAN",
+        "name": "குப்பதேவன்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KUPP-THEVAN-MERKU",
+        "code": "KUPP-THEVAN-MERKU",
+        "name": "குப்பதேவன் மேற்கு",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-METTUPALAYAM",
+        "code": "METTUPALAYAM",
+        "name": "மேட்டுப்பாளையம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-VALLAVAN-PATTINAM",
+        "code": "VALLAVAN-PATTINAM",
+        "name": "வல்லவன் பட்டிணம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-SUBBAMMAL-CHATTRAM",
+        "code": "SUBBAMMAL-CHATTRAM",
+        "name": "சுப்பாம்மாள்சத்திரம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-SOMANATHAN-PATTINAM",
+        "code": "SOMANATHAN-PATTINAM",
+        "name": "சோமநாதன் பட்டிணம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-A-NAGAR-PUDUTHERU",
+        "code": "A-NAGAR-PUDUTHERU",
+        "name": "அ.நகர் புதுத்தெரு",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-THIRUVATHTHEVAN",
+        "code": "THIRUVATHTHEVAN",
+        "name": "திருவத்தேவன்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-MANDHIRI-PATTINAM",
+        "code": "MANDHIRI-PATTINAM",
+        "name": "மந்திரிப்பட்டிணம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-SENTHALAI-PATTINAM",
+        "code": "SENTHALAI-PATTINAM",
+        "name": "செந்தலைப்பட்டிணம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-AMMANI-CHATTRAM",
+        "code": "AMMANI-CHATTRAM",
+        "name": "அம்மணிச்சத்திரம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-PETHANACHIVAYAL",
+        "code": "PETHANACHIVAYAL",
+        "name": "பெத்தநாச்சிவயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-MARAKKAVALASAI",
+        "code": "MARAKKAVALASAI",
+        "name": "மறக்காவலசை",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-ADAIKKATHTHEVAN",
+        "code": "ADAIKKATHTHEVAN",
+        "name": "அடைக்கத்தேவன்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-SAMBAI-PATTINAM",
+        "code": "SAMBAI-PATTINAM",
+        "name": "சம்பைபட்டிணம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-AALADIKKADU",
+        "code": "AALADIKKADU",
+        "name": "ஆலடிக்காடு",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-RAVUTHTHANVAYAL",
+        "code": "RAVUTHTHANVAYAL",
+        "name": "ராவுத்தன்வயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KAARANGUDA",
+        "code": "KAARANGUDA",
+        "name": "காரங்குடா",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KAZHUMANGUDA",
+        "code": "KAZHUMANGUDA",
+        "name": "கழுமங்குடா",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-SETHUBAVACHATHIRAM",
+        "code": "SETHUBAVACHATHIRAM",
+        "name": "சேதுபாவாசத்திரம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-ENATHI",
+        "code": "ENATHI",
+        "name": "ஏனாதி",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-MUDUKKUVAYAL",
+        "code": "MUDUKKUVAYAL",
+        "name": "முடுக்குவயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-IDAIYANVAYAL",
+        "code": "IDAIYANVAYAL",
+        "name": "இடையன்வயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-PICHANENTHAL",
+        "code": "PICHANENTHAL",
+        "name": "பிச்சனேந்தல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KAATCHIKODUTHTHAAN-VAZHI",
+        "code": "KAATCHIKODUTHTHAAN-VAZHI",
+        "name": "காட்சிகொடுத்தான்வழி",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-PR-PATTINAM",
+        "code": "PR-PATTINAM",
+        "name": "பி.ஆர். பட்டிணம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KARAKKOTTAI",
+        "code": "KARAKKOTTAI",
+        "name": "காரக்கோட்டை",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-OLLANUR",
+        "code": "OLLANUR",
+        "name": "ஒல்லனூர்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KRISHNAJI-PATTINAM",
+        "code": "KRISHNAJI-PATTINAM",
+        "name": "கிருஷ்ணாஜிபட்டிணம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KOVILTHOPPU",
+        "code": "KOVILTHOPPU",
+        "name": "கோவில்தோப்பு",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-PILLAIYAR-THIDAL",
+        "code": "PILLAIYAR-THIDAL",
+        "name": "பிள்ளையார்த்திடல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-KOLLUTHIDAL",
+        "code": "KOLLUTHIDAL",
+        "name": "கொள்ளுத்திடல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-NEMMELIVAYAL",
+        "code": "NEMMELIVAYAL",
+        "name": "நெம்மேலிவயல்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-AATHAMBOOR",
+        "code": "AATHAMBOOR",
+        "name": "ஆத்தம்பூர்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-PATTANGADU",
+        "code": "PATTANGADU",
+        "name": "பட்டங்காடு",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-MUMBAALAI",
+        "code": "MUMBAALAI",
+        "name": "மும்பாலை",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-MANAMELKUDI",
+        "code": "MANAMELKUDI",
+        "name": "மணமேல்குடி",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-AMMAPATTINAM",
+        "code": "AMMAPATTINAM",
+        "name": "அம்மாபட்டிணம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
+      },
+      {
+        "id": "AREA-VADAKKAMMAPATTINAM",
+        "code": "VADAKKAMMAPATTINAM",
+        "name": "வடக்கம்மாபட்டிணம்",
+        "state_id": "TN",
+        "state_name": "Tamil Nadu"
       }
     ]
   },

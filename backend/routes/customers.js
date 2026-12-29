@@ -111,6 +111,8 @@ router.post('/', requireCrudPermission('customer', 'create'), async (req, res) =
       relative_relation = 'S/O',
       relative_name,
       phone,
+      taluk = '',
+      post_name = '',
       secondary_phone = '',
       email = '',
       aadhaar_number = '',
@@ -127,12 +129,12 @@ router.post('/', requireCrudPermission('customer', 'create'), async (req, res) =
       kyc_status = 'verified'
     } = req.body;
 
-    if (!full_name || !phone || !address || !relative_name) {
-      return res.status(400).json({ error: 'Full name, relationship, phone and address are required' });
+    if (!full_name || !address || !relative_name) {
+      return res.status(400).json({ error: 'Full name, relationship and address are required' });
     }
 
     const cleanPhone = normalizeMobile(phone);
-    if (!MOBILE_REGEX.test(cleanPhone)) {
+    if (cleanPhone && !MOBILE_REGEX.test(cleanPhone)) {
       return res.status(400).json({ error: 'Mobile number must be strictly 10 numeric digits.' });
     }
 
@@ -162,6 +164,8 @@ router.post('/', requireCrudPermission('customer', 'create'), async (req, res) =
       relative_relation,
       relative_name: String(relative_name).trim(),
       phone: cleanPhone,
+      taluk: String(taluk || '').trim(),
+      post_name: String(post_name || '').trim(),
       secondary_phone: secondary_phone ? normalizeMobile(secondary_phone) : '',
       email,
       aadhaar_number: formattedAadhaar,
@@ -180,13 +184,14 @@ router.post('/', requireCrudPermission('customer', 'create'), async (req, res) =
     };
 
     store.customers.unshift(newCustomer);
+    persistStore();
 
     if (isConnectedToMySQL()) {
       try {
         await query(
-          `INSERT INTO customers (customer_code, full_name, relative_relation, relative_name, phone, secondary_phone, email, aadhaar_number, pan_number, address, landmark, city, state, pincode, photo_url, id_proof_type, kyc_status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [customer_code, full_name, relative_relation, relative_name, phone, secondary_phone, email, aadhaar_number, pan_number, address, landmark, city, state, pincode, photo_url, id_proof_type, kyc_status]
+          `INSERT INTO customers (customer_code, full_name, relative_relation, relative_name, phone, secondary_phone, email, aadhaar_number, pan_number, address, landmark, taluk, post_name, city, state, pincode, photo_url, id_proof_type, kyc_status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [customer_code, full_name, relative_relation, relative_name, cleanPhone || null, secondary_phone, email, formattedAadhaar || null, cleanPan, address, landmark, String(taluk || '').trim() || null, String(post_name || '').trim() || null, city, state, pincode, photo_url, id_proof_type, kyc_status]
         );
       } catch (e) {
         console.warn('MySQL insert customer sync warning:', e.message);
@@ -213,7 +218,7 @@ router.put('/:id', requireCrudPermission('customer', 'edit'), async (req, res) =
 
     if (req.body.phone !== undefined) {
       const cleanPhone = normalizeMobile(req.body.phone);
-      if (!MOBILE_REGEX.test(cleanPhone)) {
+      if (cleanPhone && !MOBILE_REGEX.test(cleanPhone)) {
         return res.status(400).json({ error: 'Mobile number must be strictly 10 numeric digits.' });
       }
       req.body.phone = cleanPhone;

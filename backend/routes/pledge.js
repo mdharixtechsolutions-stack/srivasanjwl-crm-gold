@@ -732,6 +732,8 @@ router.post('/', (req, res) => {
       }
     }
 
+    persistStore();
+
     return res.status(201).json({
       message: 'Pawn packet created and loan disbursed successfully',
       pledge: buildEnrichedPledge(newPledge, store)
@@ -1112,6 +1114,8 @@ router.put('/:id', requireCrudPermission('pledge', 'edit'), (req, res) => {
         }
       }
     }
+
+    persistStore();
 
     return res.json({
       message: `Loan ${existing.pledge_no} updated and synced across reports & accounts`,

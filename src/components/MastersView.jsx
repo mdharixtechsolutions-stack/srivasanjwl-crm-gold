@@ -61,10 +61,11 @@ export default function MastersView({
 
   // Geographical Locations Master State (State -> District -> City -> Taluk)
   const [geoData, setGeoData] = useState(DEFAULT_GEO_LOCATIONS);
-  const [geoActiveLevel, setGeoActiveLevel] = useState('all'); // all | states | districts | cities | taluks | areas
+  const [geoActiveLevel, setGeoActiveLevel] = useState('areas');
   const [geoSelectedState, setGeoSelectedState] = useState('TN');
   const [geoSelectedDistrict, setGeoSelectedDistrict] = useState('TN-CHN');
   const [geoSelectedCity, setGeoSelectedCity] = useState('CITY-CHN');
+  const [geoSelectedArea, setGeoSelectedArea] = useState('all');
   const [geoSearch, setGeoSearch] = useState('');
   const [showGeoModal, setShowGeoModal] = useState(false);
   const [editingGeoItem, setEditingGeoItem] = useState(null);
@@ -293,9 +294,9 @@ export default function MastersView({
       });
     } else {
       setJewelForm({
-        category: item.category || 'Gold',
+        category: item.category === 'Silver' ? 'Silver' : 'Gold',
         item_name: item.item_name || '',
-        standard_purity: item.standard_purity || '22K (916)',
+        standard_purity: item.category === 'Silver' ? 'Normal' : item.standard_purity === '18K (750)' ? '18K (750)' : '22K (916)',
         deduction_rule: item.deduction_rule || 'Actual Stone Deduction',
         description: item.description || ''
       });
@@ -521,67 +522,14 @@ export default function MastersView({
   };
 
   const displayedGeoList = useMemo(() => {
-    let list = [];
-    const q = (geoSearch || '').toLowerCase();
-
-    if (geoActiveLevel === 'all' || geoActiveLevel === 'states') {
-      const states = (geoData.states || []).map(s => ({
-        ...s,
-        _level: 'states',
-        _parent: 'National (India)'
+    let list = (geoData.areas || [])
+      .filter(area => geoSelectedArea === 'all' || area.id === geoSelectedArea)
+      .map(area => ({
+        ...area,
+        _level: 'areas',
+        _parent: area.state_name || area.state_id
       }));
-      list.push(...states);
-    }
-
-    if (geoActiveLevel === 'all' || geoActiveLevel === 'districts') {
-      const districts = (geoData.districts || [])
-        .filter(d => geoSelectedState === 'all' || d.state_id === geoSelectedState)
-        .map(d => ({
-          ...d,
-          _level: 'districts',
-          _parent: `State: ${d.state_name || d.state_id}`
-        }));
-      list.push(...districts);
-    }
-
-    if (geoActiveLevel === 'all' || geoActiveLevel === 'cities') {
-      const cities = (geoData.cities || [])
-        .filter(c => (geoSelectedState === 'all' || c.state_id === geoSelectedState) && (geoSelectedDistrict === 'all' || c.district_id === geoSelectedDistrict))
-        .map(c => {
-          const parentDist = (geoData.districts || []).find(d => d.id === c.district_id);
-          return {
-            ...c,
-            _level: 'cities',
-            _parent: `District: ${parentDist?.name || c.district_id}`
-          };
-        });
-      list.push(...cities);
-    }
-
-    if (geoActiveLevel === 'all' || geoActiveLevel === 'taluks') {
-      const taluks = (geoData.taluks || [])
-        .filter(t => (geoSelectedState === 'all' || t.state_id === geoSelectedState) && (geoSelectedDistrict === 'all' || t.district_id === geoSelectedDistrict) && (geoSelectedCity === 'all' || t.city_id === geoSelectedCity))
-        .map(t => {
-          const parentCity = (geoData.cities || []).find(c => c.id === t.city_id);
-          return {
-            ...t,
-            _level: 'taluks',
-            _parent: `City: ${parentCity?.name || t.city_id}`
-          };
-        });
-      list.push(...taluks);
-    }
-
-    if (geoActiveLevel === 'all' || geoActiveLevel === 'areas') {
-      const areas = (geoData.areas || [])
-        .filter(area => geoSelectedState === 'all' || area.state_id === geoSelectedState)
-        .map(area => ({
-          ...area,
-          _level: 'areas',
-          _parent: area.state_name || area.state_id
-        }));
-      list.push(...areas);
-    }
+    const q = (geoSearch || '').toLowerCase();
 
     if (q) {
       list = list.filter(item =>
@@ -593,7 +541,7 @@ export default function MastersView({
     }
 
     return list;
-  }, [geoData, geoActiveLevel, geoSelectedState, geoSelectedDistrict, geoSelectedCity, geoSearch]);
+  }, [geoData.areas, geoSelectedArea, geoSearch]);
 
   return (
     <div className="space-y-6">
@@ -689,7 +637,7 @@ export default function MastersView({
       {/* 1B. LOCATIONS MASTER TAB (CASCADING GEOGRAPHICAL LOCATIONS) */}
       {(activeTab === 'geo_locations' || activeTab === 'locations_master') && (
         <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-5">
-          {/* Cascading Explanation & Quick Stats */}
+          {/* Area Master Summary */}
           <div className="p-4 rounded-xl bg-gradient-to-r from-blue-50/80 via-indigo-50/60 to-amber-50/80 border border-blue-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-start gap-3">
               <div className="p-2.5 rounded-xl bg-white border border-blue-200 shadow-xs text-blue-700 shrink-0 mt-0.5">
@@ -697,39 +645,54 @@ export default function MastersView({
               </div>
               <div>
                 <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
-                  <span>Cascading Geographical Hierarchy</span>
+                  <span>Tamil Nadu Area Register</span>
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
                     State → District → City → Taluk
                   </span>
                 </h4>
                 <p className="text-xs text-slate-600 mt-1 max-w-2xl leading-relaxed">
-                  Configures the dependent address dropdowns across <span className="font-bold text-slate-800">Customer Registration</span> and <span className="font-bold text-slate-800">Gold Loan Entry</span>.
-                  Selecting a State filters its locations. Area records are managed here and linked directly to their parent state.
+                  Area records are fetched from the database and linked to Tamil Nadu.
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-2xs">
-                {geoData.states?.length || 0} States
-              </span>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-2xs">
-                {geoData.districts?.length || 0} Districts
-              </span>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-2xs">
-                {geoData.cities?.length || 0} Cities
-              </span>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-2xs">
-                {geoData.taluks?.length || 0} Taluks
-              </span>
-              <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 shadow-2xs">
                 {geoData.areas?.length || 0} Areas
               </span>
             </div>
           </div>
 
-          {/* Level Filter Tabs & Search */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+          {/* Database-backed Area Filter */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
+            <div className="w-full sm:max-w-md">
+              <label className="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">Filter By Area</label>
+              <select
+                value={geoSelectedArea}
+                onChange={(e) => setGeoSelectedArea(e.target.value)}
+                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none focus:border-amber-500"
+              >
+                <option value="all">All Areas ({geoData.areas?.length || 0})</option>
+                {(geoData.areas || []).map((area) => (
+                  <option key={area.id} value={area.id}>{area.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+              <input
+                type="text"
+                placeholder="Search area name or code..."
+                value={geoSearch}
+                onChange={(e) => setGeoSearch(e.target.value)}
+                className="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Legacy hierarchy controls are hidden in Area Master. */}
+          <div className="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1" style={{ display: 'none' }}>
             <div className="flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 rounded-xl border border-slate-200 text-xs font-bold">
               {[
                 { id: 'all', label: `All Locations (${(geoData.states?.length || 0) + (geoData.districts?.length || 0) + (geoData.cities?.length || 0) + (geoData.taluks?.length || 0) + (geoData.areas?.length || 0)})` },
@@ -767,7 +730,7 @@ export default function MastersView({
           </div>
 
           {/* Interactive Cascading Filter Preview */}
-          <div className="p-3.5 bg-slate-50/80 border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div className="hidden p-3.5 bg-slate-50/80 border border-slate-200 rounded-xl grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs" style={{ display: 'none' }}>
             <div>
               <label className="block text-[11px] font-bold text-slate-500 mb-1 uppercase tracking-wider">
                 Filter By State
@@ -1121,11 +1084,10 @@ export default function MastersView({
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px] bg-slate-50">
-                  <th className="p-3">Item Name</th>
                   <th className="p-3">Category</th>
+                  <th className="p-3">Item Name</th>
                   <th className="p-3">Standard Karat Purity</th>
                   <th className="p-3">Deduction Rule</th>
-                  <th className="p-3">Description</th>
                   <th className="p-3">Status</th>
                   <th className="p-3 text-center w-28">Actions</th>
                 </tr>
@@ -1133,15 +1095,18 @@ export default function MastersView({
               <tbody className="divide-y divide-slate-100 font-sans">
                 {jewels.map(j => (
                   <tr key={j.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="p-3 font-bold text-slate-900">{j.item_name}</td>
                     <td className="p-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                        j.category === 'Silver'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                          : 'bg-amber-50 text-amber-800 border-amber-200'
+                      }`}>
                         {j.category}
                       </span>
                     </td>
+                    <td className="p-3 font-bold text-slate-900">{j.item_name}</td>
                     <td className="p-3 font-mono font-semibold text-slate-800">{j.standard_purity}</td>
                     <td className="p-3 text-slate-600">{j.deduction_rule}</td>
-                    <td className="p-3 text-slate-500">{j.description || '-'}</td>
                     <td className="p-3">
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
                         Active
@@ -2127,13 +2092,15 @@ export default function MastersView({
                     <label className="block font-bold text-slate-700 mb-1">Category</label>
                     <select
                       value={jewelForm.category}
-                      onChange={(e) => setJewelForm({ ...jewelForm, category: e.target.value })}
+                      onChange={(e) => setJewelForm({
+                        ...jewelForm,
+                        category: e.target.value,
+                        standard_purity: e.target.value === 'Silver' ? 'Normal' : '22K (916)'
+                      })}
                       className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:border-amber-500 focus:outline-none"
                     >
                       <option value="Gold">Gold</option>
                       <option value="Silver">Silver</option>
-                      <option value="Diamond">Diamond</option>
-                      <option value="Platinum">Platinum</option>
                     </select>
                   </div>
                   <div>
@@ -2143,10 +2110,14 @@ export default function MastersView({
                       onChange={(e) => setJewelForm({ ...jewelForm, standard_purity: e.target.value })}
                       className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:border-amber-500 focus:outline-none font-bold"
                     >
-                      <option value="22K (916)">22K (916 Hallmark)</option>
-                      <option value="24K (999)">24K (999 Pure)</option>
-                      <option value="18K (750)">18K (750 Studded)</option>
-                      <option value="925 Silver">925 Silver</option>
+                      {jewelForm.category === 'Gold' ? (
+                        <>
+                          <option value="22K (916)">22K (916 Hallmark)</option>
+                          <option value="18K (750)">18K (750)</option>
+                        </>
+                      ) : (
+                        <option value="Normal">Normal</option>
+                      )}
                     </select>
                   </div>
                 </div>

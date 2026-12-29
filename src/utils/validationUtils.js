@@ -77,15 +77,16 @@ export function validateCustomerIdentity({
   phone = '',
   aadhaar_number = '',
   pan_number = '',
+  phoneRequired = true,
   aadhaarRequired = true,
   panRequired = false
 } = {}) {
   const errors = {};
 
   const cleanMobile = sanitizeMobile(phone);
-  if (!cleanMobile) {
+  if (phoneRequired && !cleanMobile) {
     errors.phone = 'Mobile number is required (10 digits).';
-  } else if (!MOBILE_REGEX.test(cleanMobile)) {
+  } else if (cleanMobile && !MOBILE_REGEX.test(cleanMobile)) {
     errors.phone = 'Mobile number must be exactly 10 numeric digits.';
   }
 

@@ -115,7 +115,8 @@ export default function PledgeForm({
     pan_number: '',
     door_no: '',
     area: '',
-    taluk: 'Mambalam',
+    taluk: '',
+    post_name: '',
     city: 'Chennai',
     district: 'Chennai',
     state: 'Tamil Nadu',
@@ -188,10 +189,10 @@ export default function PledgeForm({
       item_description: '22K Hallmarked Pair Bangles',
       quantity: 2,
       gross_weight: 24.500,
-      stone_weight: 0.500,
-      net_weight: 24.000,
+      stone_weight: 0.000,
+      net_weight: 24.500,
       purity: '22K (916)',
-      damage: 'None / Good Condition',
+      damage: '',
       weight_capture_mode: 'manual',
       scale_reading_at: null
     }
@@ -254,12 +255,6 @@ export default function PledgeForm({
   // Valuation & Live Safe LTV Check
   const marketValuation = Math.round(totalNetWeight * currentGoldRate);
   const maxEligibleLoan = Math.round(marketValuation * (ltvPercent / 100));
-  const safeLtvThreshold = Number(goldRates?.safeLtvThreshold || 75);
-  const effectiveLtv = marketValuation > 0
-    ? Number(((Number(sanctionedLoan || 0) / marketValuation) * 100).toFixed(1))
-    : 0;
-  const isLtvOverThreshold = effectiveLtv > safeLtvThreshold;
-  const isMarketDropToday = Number(goldRates?.rate22k || 7200) < Number(goldRates?.previousRate22k || goldRates?.rate22k || 7200);
 
   // Hydrate ALL fields when editing an existing loan/pledge
   useEffect(() => {
@@ -707,14 +702,19 @@ export default function PledgeForm({
     if (!newCustForm.relative_name.trim()) nextErrors.relative_name = 'Relative name is required.';
     const cleanStreet = String(newCustForm.door_no || '').trim();
     const cleanArea = String(newCustForm.area || '').trim();
+    const cleanTaluk = String(newCustForm.taluk || '').trim();
+    const cleanPostName = String(newCustForm.post_name || '').trim();
     if (!cleanStreet) nextErrors.door_no = 'Street is required.';
     if (!cleanArea) nextErrors.area = 'Area is required.';
-    const composedAddress = [cleanStreet, cleanArea].filter(Boolean).join(', ');
+    if (!cleanTaluk) nextErrors.taluk = 'Taluk is required.';
+    if (!cleanPostName) nextErrors.post_name = 'Post Name is required.';
+    const composedAddress = [cleanStreet, cleanArea, cleanTaluk, cleanPostName].filter(Boolean).join(', ');
 
     const idCheck = validateCustomerIdentity({
       phone: newCustForm.phone,
       aadhaar_number: newCustForm.aadhaar_number,
       pan_number: '',
+      phoneRequired: false,
       aadhaarRequired: false,
       panRequired: false
     });
@@ -733,6 +733,8 @@ export default function PledgeForm({
         ...newCustForm,
         address: composedAddress || newCustForm.address || cleanArea,
         city: cleanArea || newCustForm.city || 'Kattumavadi',
+        taluk: cleanTaluk,
+        post_name: cleanPostName,
         phone: idCheck.normalized.phone,
         aadhaar_number: idCheck.normalized.aadhaar_number || '',
         pan_number: '',
@@ -890,6 +892,19 @@ export default function PledgeForm({
 
   const handleItemChange = (index, field, value) => {
     const updated = [...items];
+
+    if (field === 'category') {
+      const categoryItems = jewels.filter((jewel) => String(jewel.category || '').toLowerCase() === String(value).toLowerCase());
+      const nextJewel = categoryItems[0];
+      if (nextJewel) {
+        updated[index].jewel_master_id = nextJewel.id;
+        updated[index].item_type = nextJewel.item_name;
+        updated[index].purity = nextJewel.standard_purity;
+      }
+      setItems(updated);
+      return;
+    }
+
     updated[index][field] = value;
 
     if (field === 'jewel_master_id') {
@@ -925,7 +940,7 @@ export default function PledgeForm({
         stone_weight: 0.000,
         net_weight: 12.000,
         purity: purityKarat,
-        damage: 'None / Good Condition',
+        damage: '',
         weight_capture_mode: 'manual',
         scale_reading_at: null
       }
@@ -994,11 +1009,14 @@ export default function PledgeForm({
       if (!newCustForm.full_name.trim()) nextErrors.full_name = 'Borrower full name is required.';
       if (!newCustForm.relative_name.trim()) nextErrors.relative_name = 'Relative name is required.';
       if (!newCustForm.address.trim()) nextErrors.address = 'Permanent residential address is required.';
+      if (!String(newCustForm.taluk || '').trim()) nextErrors.taluk = 'Taluk is required.';
+      if (!String(newCustForm.post_name || '').trim()) nextErrors.post_name = 'Post Name is required.';
 
       const idCheck = validateCustomerIdentity({
         phone: newCustForm.phone,
         aadhaar_number: newCustForm.aadhaar_number,
         pan_number: newCustForm.pan_number,
+        phoneRequired: false,
         aadhaarRequired: false,
         panRequired: false
       });
@@ -1006,7 +1024,7 @@ export default function PledgeForm({
       const combined = { ...nextErrors, ...idCheck.errors };
       if (Object.keys(combined).length > 0) {
         setCustFieldErrors(combined);
-        setFeedback({ type: 'error', message: 'Please correct the Mobile (10 digits), Aadhaar (12 digits), or PAN (ABCDE1234F) validation errors before saving.' });
+        setFeedback({ type: 'error', message: 'Please fix the highlighted customer details before saving.' });
         return;
       }
 
@@ -1265,30 +1283,16 @@ export default function PledgeForm({
 
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-6">
-      {/* Top Title Banner with Functional Back Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-200">
-        <div className="flex items-center gap-3">
-          {onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition-colors border border-slate-300 shadow-2xs shrink-0"
-              title="Return to Pledge List View"
-            >
-              <ArrowLeft className="w-4 h-4 text-slate-700" />
-              <span>Back to List</span>
-            </button>
-          )}
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center font-bold">
-                <Coins className="w-4 h-4 text-amber-700" />
-              </span>
-              <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
+      {/* Top Title Banner */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5 pb-4 border-b border-slate-200">
+        <div className="min-w-0 flex-1">
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="min-w-0 text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-snug">
                 {isEditMode ? `Loan Edit & Appraisal — ${editingPledge.pledge_no}` : 'Pledge Entry & Appraisal'}
               </h2>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-500">
               {isEditMode
                 ? 'Modify appraisal items, customer/item photos, scheme/EMI settings, payment mode, and company — updates sync in real time across lists, full view, reports, and accounts.'
                 : 'Customer ID driven appraisal, Jewel Master classification, jewel photo capture, LTV sanction, and barcode packet generation.'}
@@ -1296,7 +1300,7 @@ export default function PledgeForm({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-wrap items-center gap-2.5 xl:w-auto xl:max-w-[520px] xl:justify-end">
           <LanguageSelectorBar compact variant="light" />
           {onOpenCalculator && (
             <button
@@ -1308,7 +1312,7 @@ export default function PledgeForm({
               <span>Gold Loan Calculator</span>
             </button>
           )}
-          <div className="px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-right">
+          <div className="min-w-[190px] px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-right">
             <span className="text-[10px] text-amber-800 font-bold uppercase tracking-wider block">Benchmark Rate ({purityKarat})</span>
             <span className="text-sm font-black text-amber-900 font-mono">₹{currentGoldRate.toLocaleString()} / g</span>
           </div>
@@ -1742,7 +1746,7 @@ export default function PledgeForm({
             </div>
           )}
 
-          {/* IF NEW CUSTOMER: Quick Inline e-KYC Form with Strict Mobile/Aadhaar/PAN Validation */}
+          {/* IF NEW CUSTOMER: Quick Inline e-KYC Form */}
           {customerType === 'new' && (
             <div className="bg-white rounded-xl p-4 border border-amber-200 space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -1757,7 +1761,7 @@ export default function PledgeForm({
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Borrower Full Name *</label>
                   <IndicInput
@@ -1805,55 +1809,9 @@ export default function PledgeForm({
                   </div>
                 </div>
 
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Mobile Number (10 Digits) *</label>
-                  <input
-                    type="tel"
-                    inputMode="numeric"
-                    maxLength={10}
-                    value={newCustForm.phone}
-                    onChange={(e) => {
-                      const val = sanitizeMobile(e.target.value);
-                      setNewCustForm({ ...newCustForm, phone: val });
-                      if (custFieldErrors.phone) setCustFieldErrors((p) => ({ ...p, phone: '' }));
-                    }}
-                    placeholder="9840112233"
-                    className={`w-full bg-slate-50 border rounded-lg px-3 py-2 text-slate-900 font-mono focus:bg-white focus:outline-none ${custFieldErrors.phone ? 'border-red-400 focus:border-red-500' : 'border-slate-300 focus:border-amber-500'
-                      }`}
-                    required
-                  />
-                  {custFieldErrors.phone ? (
-                    <p className="text-[11px] text-red-600 font-semibold mt-1">{custFieldErrors.phone}</p>
-                  ) : (
-                    <p className="text-[10px] text-slate-400 mt-0.5 font-mono">{newCustForm.phone.length}/10 numeric digits</p>
-                  )}
-                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Aadhaar Card No (12 Digits, Optional)</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={14}
-                    value={newCustForm.aadhaar_number}
-                    onChange={(e) => {
-                      const val = formatAadhaar(e.target.value);
-                      setNewCustForm({ ...newCustForm, aadhaar_number: val });
-                      if (custFieldErrors.aadhaar_number) setCustFieldErrors((p) => ({ ...p, aadhaar_number: '' }));
-                    }}
-                    placeholder="1234 5678 9012 (Optional)"
-                    className={`w-full bg-slate-50 border rounded-lg px-3 py-2 text-slate-900 font-mono focus:bg-white focus:outline-none ${custFieldErrors.aadhaar_number ? 'border-red-400 focus:border-red-500' : 'border-slate-300 focus:border-amber-500'
-                      }`}
-                  />
-                  {custFieldErrors.aadhaar_number ? (
-                    <p className="text-[11px] text-red-600 font-semibold mt-1">{custFieldErrors.aadhaar_number}</p>
-                  ) : (
-                    <p className="text-[10px] text-slate-400 mt-0.5 font-mono">{stripAadhaar(newCustForm.aadhaar_number).length}/12 digits (Optional)</p>
-                  )}
-                </div>
-
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Street *</label>
                   <IndicInput
@@ -1863,7 +1821,7 @@ export default function PledgeForm({
                       setNewCustForm((prev) => ({
                         ...prev,
                         door_no: val,
-                        address: [val.trim(), (prev.area || '').trim()].filter(Boolean).join(', ')
+                        address: [val.trim(), (prev.area || '').trim(), (prev.taluk || '').trim(), (prev.post_name || '').trim()].filter(Boolean).join(', ')
                       }));
                       if (custFieldErrors.door_no) setCustFieldErrors((p) => ({ ...p, door_no: '' }));
                     }}
@@ -1885,7 +1843,7 @@ export default function PledgeForm({
                         ...prev,
                         area: val,
                         city: val,
-                        address: [(prev.door_no || '').trim(), val.trim()].filter(Boolean).join(', ')
+                        address: [(prev.door_no || '').trim(), val.trim(), (prev.taluk || '').trim(), (prev.post_name || '').trim()].filter(Boolean).join(', ')
                       }));
                       if (custFieldErrors.area) setCustFieldErrors((p) => ({ ...p, area: '' }));
                     }}
@@ -1895,6 +1853,48 @@ export default function PledgeForm({
                     required
                   />
                   {custFieldErrors.area && <p className="text-[11px] text-red-600 font-semibold mt-1">{custFieldErrors.area}</p>}
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Taluk *</label>
+                  <IndicInput
+                    value={newCustForm.taluk}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewCustForm((prev) => ({
+                        ...prev,
+                        taluk: val,
+                        address: [(prev.door_no || '').trim(), (prev.area || '').trim(), val.trim(), (prev.post_name || '').trim()].filter(Boolean).join(', ')
+                      }));
+                      if (custFieldErrors.taluk) setCustFieldErrors((p) => ({ ...p, taluk: '' }));
+                    }}
+                    placeholder="Enter Taluk"
+                    className={`w-full bg-slate-50 border rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none ${custFieldErrors.taluk ? 'border-red-400 focus:border-red-500' : 'border-slate-300 focus:border-amber-500'
+                      }`}
+                    required
+                  />
+                  {custFieldErrors.taluk && <p className="text-[11px] text-red-600 font-semibold mt-1">{custFieldErrors.taluk}</p>}
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Post Name *</label>
+                  <IndicInput
+                    value={newCustForm.post_name}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNewCustForm((prev) => ({
+                        ...prev,
+                        post_name: val,
+                        address: [(prev.door_no || '').trim(), (prev.area || '').trim(), (prev.taluk || '').trim(), val.trim()].filter(Boolean).join(', ')
+                      }));
+                      if (custFieldErrors.post_name) setCustFieldErrors((p) => ({ ...p, post_name: '' }));
+                    }}
+                    placeholder="Enter Post Name"
+                    className={`w-full bg-slate-50 border rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none ${custFieldErrors.post_name ? 'border-red-400 focus:border-red-500' : 'border-slate-300 focus:border-amber-500'
+                      }`}
+                    required
+                  />
+                  {custFieldErrors.post_name && <p className="text-[11px] text-red-600 font-semibold mt-1">{custFieldErrors.post_name}</p>}
                 </div>
               </div>
 
@@ -1918,7 +1918,8 @@ export default function PledgeForm({
         </div>
 
         {/* SECTION 3: Itemized Jewelry Table from Jewel Master */}
-        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+        <div className="bg-slate-50 border border-slate-200 rounded-xl p-4" data-no-excel>
+          {customerType !== 'new' && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
               <Gem className="w-4 h-4 text-amber-600" />
@@ -1928,8 +1929,10 @@ export default function PledgeForm({
               Weights certified up to 3 decimals (0.001g)
             </span>
           </div>
+          )}
 
           {/* WEIGHING SCALE APPRAISAL INTEGRATION BAR */}
+          {customerType !== 'new' && (
           <div className="mb-4 rounded-xl border border-indigo-200/80 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-3.5 text-white shadow-md">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
               {/* Left: Scale Status & Model */}
@@ -2063,19 +2066,28 @@ export default function PledgeForm({
               </div>
             </div>
           </div>
+          )}
 
           <div className="overflow-x-auto bg-white rounded-lg border border-slate-200 shadow-xs">
-            <table className="w-full text-xs text-left">
+            <table className="w-full min-w-[880px] table-fixed text-xs text-left">
+              <colgroup>
+                <col style={{ width: '9%' }} />
+                <col style={{ width: '35%' }} />
+                <col style={{ width: '7%' }} />
+                <col style={{ width: '16%' }} />
+                <col style={{ width: '11%' }} />
+                <col style={{ width: '22%' }} />
+                <col style={{ width: '5%' }} />
+              </colgroup>
               <thead>
                 <tr className="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
+                  <th className="p-2.5 w-24">Category</th>
                   <th className="p-2.5">Jewel Master Item</th>
-                  <th className="p-2.5">Description / Hallmark</th>
                   <th className="p-2.5 text-center w-14">Qty</th>
-                  <th className="p-2.5 text-right w-36">Gross Wt (g) &amp; Scale</th>
-                  <th className="p-2.5 text-right w-20">Deduction (g)</th>
-                  <th className="p-2.5 text-right w-20">Net Wt (g)</th>
-                  <th className="p-2.5 w-44">Damage / Condition</th>
-                  <th className="p-2.5 text-center w-10"></th>
+                  <th className="p-2.5 text-right">Gross Wt (g)</th>
+                  <th className="p-2.5 text-right">Net Wt (g)</th>
+                  <th className="p-2.5">Damage</th>
+                  <th className="p-2.5 text-center"></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -2083,26 +2095,35 @@ export default function PledgeForm({
                   <tr key={it.id} className={`hover:bg-amber-50/30 ${activeScaleItemIndex === idx ? 'bg-indigo-50/40' : ''}`}>
                     <td className="p-2">
                       <select
+                        value={jewels.find((jewel) => Number(jewel.id) === Number(it.jewel_master_id))?.category || 'Gold'}
+                        onChange={(e) => handleItemChange(idx, 'category', e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-amber-500 focus:outline-none"
+                      >
+                        <option value="Gold">Gold</option>
+                        <option value="Silver">Silver</option>
+                      </select>
+                    </td>
+                    <td className="p-2">
+                      {(() => {
+                        const currentCategory = jewels.find((jewel) => Number(jewel.id) === Number(it.jewel_master_id))?.category || 'Gold';
+                        const categoryItems = jewels.filter((jewel) => String(jewel.category || '').toLowerCase() === String(currentCategory).toLowerCase());
+                        return (
+                      <select
                         value={it.jewel_master_id}
                         onChange={(e) => handleItemChange(idx, 'jewel_master_id', e.target.value)}
                         className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-amber-500 focus:outline-none"
                       >
-                        {jewels.map(j => (
+                        {categoryItems.map(j => (
                           <option key={j.id} value={j.id}>
                             {j.item_name} [{j.standard_purity}]
                           </option>
                         ))}
                       </select>
+                        );
+                      })()}
                     </td>
 
-                    <td className="p-2">
-                      <IndicInput
-                        value={it.item_description}
-                        onChange={(e) => handleItemChange(idx, 'item_description', e.target.value)}
-                        placeholder="Hallmark / Stone details / ஆபரண விபரம்"
-                        className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-amber-500 focus:outline-none"
-                      />
-                    </td>
+                    
 
                     <td className="p-2">
                       <input
@@ -2115,73 +2136,36 @@ export default function PledgeForm({
                     </td>
 
                     <td className="p-2">
-                      <div className="flex items-center gap-1">
-                        <input
-                          type="number"
-                          step="0.001"
-                          min="0"
-                          value={it.gross_weight}
-                          onFocus={() => setActiveScaleItemIndex(idx)}
-                          onChange={(e) => handleItemChange(idx, 'gross_weight', e.target.value)}
-                          className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-right text-slate-900 font-mono font-bold focus:bg-white focus:border-amber-500 focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setActiveScaleItemIndex(idx);
-                            handleCaptureScaleToItem(idx);
-                          }}
-                          title="Capture active scale weight into this ornament row"
-                          className="p-1.5 bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-900 rounded border border-amber-300 cursor-pointer shrink-0 transition-colors shadow-2xs"
-                        >
-                          <Scale className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                      <div className="mt-0.5 flex justify-end">
-                        {it.weight_capture_mode === 'scale' ? (
-                          <span className="text-[9px] font-bold text-emerald-800 bg-emerald-100 px-1 py-0.5 rounded border border-emerald-300 inline-flex items-center gap-0.5">
-                            <Scale className="w-2.5 h-2.5 text-emerald-700" /> Scale Verified
-                          </span>
-                        ) : (
-                          <span className="text-[9px] text-slate-400 font-medium">Manual</span>
-                        )}
-                      </div>
-                    </td>
-
-                    <td className="p-2">
                       <input
                         type="number"
                         step="0.001"
                         min="0"
-                        value={it.stone_weight}
-                        onChange={(e) => handleItemChange(idx, 'stone_weight', e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-right text-slate-600 font-mono"
+                        value={it.gross_weight}
+                        onFocus={() => setActiveScaleItemIndex(idx)}
+                        onChange={(e) => handleItemChange(idx, 'gross_weight', e.target.value)}
+                        className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-right text-slate-900 font-mono font-bold focus:bg-white focus:border-amber-500 focus:outline-none"
                       />
                     </td>
+
+                    
 
                     <td className="p-2 text-right font-mono font-extrabold text-amber-900">
                       {Number(it.net_weight || 0).toFixed(3)}g
                     </td>
 
                     <td className="p-2">
-                      <IndicInput
-                        list={`damage-suggestions-${idx}`}
-                        value={it.damage ?? 'None / Good Condition'}
+                      <select
+                        value={['வளைந்தது', 'நெளிந்தது', 'உடைந்தது', 'அறுந்தது', 'கொக்கி இல்லை', 'திருகு இல்லை'].includes(it.damage) ? it.damage : ''}
                         onChange={(e) => handleItemChange(idx, 'damage', e.target.value)}
-                        placeholder="None / Damage notes"
-                        showLanguageBadge={false}
                         className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-amber-500 focus:outline-none"
-                      />
-                      <datalist id={`damage-suggestions-${idx}`}>
-                        <option value="None / Good Condition" />
-                        <option value="Minor Dent / Bent" />
-                        <option value="Broken Hook / Clasp" />
-                        <option value="Missing Stone / Enamel Loss" />
-                        <option value="Soldering Joint Defect" />
-                        <option value="Heavy Scratches / Wear" />
-                        <option value="Minor Polish Faded" />
-                        <option value="Repair Required" />
-                      </datalist>
+                      >
+                        <option value="வளைந்தது">வளைந்தது</option>
+                        <option value="நெளிந்தது">நெளிந்தது</option>
+                        <option value="உடைந்தது">உடைந்தது</option>
+                        <option value="அறுந்தது">அறுந்தது</option>
+                        <option value="கொக்கி இல்லை">கொக்கி இல்லை</option>
+                        <option value="திருகு இல்லை">திருகு இல்லை</option>
+                      </select>
                     </td>
 
                     <td className="p-2 text-center">
@@ -2230,7 +2214,498 @@ export default function PledgeForm({
           </div>
         </div>
 
-        {/* SECTION 4: DUAL IMAGE UPLOAD — CUSTOMER PHOTO & JEWEL / ITEM PHOTO(S) */}
+        {/* SECTION 4: Scheme Terms & Net Cash Handover */}
+        <div className="grid grid-cols-1 gap-6 bg-slate-50 border border-slate-200 rounded-xl p-4">
+            {/* Valuation summary temporarily commented out per request.
+<h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+              <Calculator className="w-4 h-4 text-amber-600" />
+              Appraisal & Sanction Valuation
+            </h3>
+
+            <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs">
+              <div className="flex justify-between text-slate-600">
+                <span>Certified Net Gold Weight:</span>
+                <span className="font-mono font-bold text-slate-900">{totalNetWeight.toFixed(3)}g</span>
+              </div>
+              <div className="flex justify-between text-slate-600">
+                <span>Gold Rate Applied:</span>
+                <span className="font-mono font-bold text-amber-900">?{currentGoldRate.toLocaleString()} / g</span>
+              </div>
+              <div className="flex justify-between text-slate-600 pt-1 border-t border-slate-100">
+                <span>Market Valuation:</span>
+                <span className="font-mono font-black text-slate-900 text-sm">?{marketValuation.toLocaleString()}</span>
+              </div>
+
+              
+              <div className="pt-2">
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="text-slate-600 font-medium">LTV Ratio:</span>
+                  <span className="font-mono font-bold text-amber-900">{ltvPercent}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="50"
+                  max="85"
+                  step="1"
+                  value={ltvPercent}
+                  onChange={(e) => setLtvPercent(Number(e.target.value))}
+                  className="w-full accent-amber-500 cursor-pointer"
+                />
+                <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
+                  <span>50%</span>
+                  <span className="text-emerald-700 font-bold">75% (RBI Norm)</span>
+                  <span>85%</span>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-slate-100 font-bold">
+                <span className="text-slate-700">Max Eligible Loan:</span>
+                <div className="flex items-center gap-2">
+                  <span className="font-black text-emerald-700 font-mono text-sm">?{maxEligibleLoan.toLocaleString()}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSanctionedLoan(maxEligibleLoan)}
+                    className="text-[10px] text-indigo-700 hover:text-indigo-900 underline font-bold cursor-pointer"
+                  >
+                    Apply Max Permissible
+                  </button>
+                </div>
+              </div>
+            </div>
+            */}
+            {/* Sanctioned Amount */}
+            {/* Principal input temporarily commented out per request.
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-xs font-bold text-slate-800">
+                  Disbursed Loan Principal (₹) *
+                </label>
+                
+              </div>
+              <div className="relative">
+                <span className="absolute left-3 top-2.5 text-slate-400 font-mono text-sm">₹</span>
+                <input
+                  type="number"
+                  value={sanctionedLoan}
+                  onChange={(e) => setSanctionedLoan(Number(e.target.value))}
+                  className="w-full bg-white border border-slate-300 rounded-lg pl-8 pr-4 py-2 font-mono font-black text-base text-amber-950 focus:border-amber-500 focus:outline-none"
+                  required
+                />
+              </div>
+            </div>
+            */}
+
+          {/* Right Column: Scheme Selection & Cash Handover */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+              <Layers className="w-4 h-4 text-amber-600" />
+              Scheme Terms & Net Cash Handover
+            </h3>
+
+            {/* Loan Date & Calculated Due Date */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Loan Date (DD/MM/YYYY) *
+                </label>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="DD/MM/YYYY"
+                    value={loanDateText}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      setLoanDateText(raw);
+                      const parsed = parseDateToIso(raw);
+                      if (parsed) setLoanDate(parsed);
+                    }}
+                    onBlur={() => setLoanDateText(formatDate(loanDate))}
+                    className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
+                    required
+                  />
+                  <input
+                    type="date"
+                    aria-label="Pick Loan Date"
+                    value={loanDate}
+                    onChange={(e) => {
+                      const nextIso = e.target.value;
+                      if (nextIso) {
+                        setLoanDate(nextIso);
+                        setLoanDateText(formatDate(nextIso));
+                      }
+                    }}
+                    className="w-9 bg-white border border-slate-300 rounded-lg px-1.5 py-1.5 text-xs text-slate-700 focus:border-amber-500 focus:outline-none cursor-pointer"
+                  />
+                </div>
+              </div>
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Calculated Due Date
+                  </label>
+                  <span className="text-[10px] text-slate-500">
+                    {loanRepaymentType === 'emi' ? `${emiTenureMonths} Mo EMI` : `${selectedScheme?.max_tenure_months || 12} Mo Scheme`}
+                  </span>
+                </div>
+                {isEditMode ? (
+                  <input
+                    type="date"
+                    value={editDueDate || computedDueDate}
+                    onChange={(e) => setEditDueDate(e.target.value)}
+                    className="w-full bg-amber-50/50 border border-amber-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-amber-950 focus:border-amber-500 focus:outline-none"
+                  />
+                ) : (
+                  <div className="w-full bg-slate-100 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-extrabold text-slate-800 flex items-center justify-between">
+                    <span>{computedDueDate ? formatDate(computedDueDate) : '—'}</span>
+                    <span className="text-[10px] font-sans font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Auto Synced</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Scheme Selection */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Select Scheme (Scheme Master) *
+              </label>
+              <select
+                value={selectedSchemeId}
+                onChange={(e) => setSelectedSchemeId(e.target.value)}
+                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:border-amber-500 focus:outline-none"
+              >
+                {schemes.map(s => (
+                  <option key={s.id} value={s.id}>
+                    {s.scheme_name} [{s.scheme_mode === 'monthly' ? 'Monthly Dynamic' : s.scheme_mode === 'slab' ? 'Slab' : 'Single'}] - {s.interest_rate_monthly}%/mo
+                  </option>
+                ))}
+              </select>
+              {selectedScheme && selectedScheme.scheme_mode === 'monthly' && Array.isArray(selectedScheme.monthly_rates) && selectedScheme.monthly_rates.length > 0 && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {selectedScheme.monthly_rates.map((mr) => (
+                    <span
+                      key={mr.month}
+                      className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-900 border border-blue-200 font-mono text-[10px] font-bold"
+                    >
+                      M{mr.month}: {mr.rate_monthly}%
+                    </span>
+                  ))}
+                </div>
+              )}
+              {selectedScheme && selectedScheme.scheme_mode === 'slab' && Array.isArray(selectedScheme.slab_config) && selectedScheme.slab_config.length > 0 && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {selectedScheme.slab_config.map((sl, idx) => (
+                    <span
+                      key={idx}
+                      className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-900 border border-purple-200 font-mono text-[10px] font-bold"
+                    >
+                      M{sl.from_month}-{sl.to_month}: {sl.rate_pm}%/mo
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Interest Method & Fee Inputs (Fee controls intentionally hidden; saved values remain available.) */}
+            <div className="grid grid-cols-1 gap-3">
+              {/* Doc Fee input hidden per request.
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Interest Method *
+                </label>
+                <select
+                  value={interestMethod}
+                  onChange={(e) => setInterestMethod(e.target.value)}
+                  className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
+                >
+                  <option value="post">Post (Arrears / End of Period)</option>
+                  <option value="pre">Pre (Advance / Upfront Interest)</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Doc Fee (₹)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-2.5 top-2 text-slate-400 font-mono text-xs">₹</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={docCharges}
+                    onChange={(e) => setDocCharges(Number(e.target.value))}
+                    placeholder="50"
+                    className="w-full bg-white border border-slate-300 rounded-lg pl-6 pr-3 py-1.5 text-xs font-mono font-bold text-slate-900 tabular-nums focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Appraisal Fee (₹)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-2.5 top-2 text-slate-400 font-mono text-xs">₹</span>
+                  <input
+                    type="number"
+                    min="0"
+                    value={appraisalFee}
+                    onChange={(e) => setAppraisalFee(Number(e.target.value))}
+                    placeholder="0"
+                    className="w-full bg-white border border-slate-300 rounded-lg pl-6 pr-3 py-1.5 text-xs font-mono font-bold text-slate-900 tabular-nums focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+              */}
+            </div>
+
+            {/* Interest Method Explanation Badge */}
+            <div className={`p-2 rounded-lg text-[11px] flex items-center gap-2 border ${
+              interestMethod === 'pre'
+                ? 'bg-amber-50 border-amber-300 text-amber-900'
+                : 'bg-blue-50 border-blue-200 text-blue-900'
+            }`}>
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>
+                {interestMethod === 'pre'
+                  ? `Pre-Interest Active: 1st month interest (-₹${advanceInterest.toLocaleString('en-IN')}) will be deducted upfront at disbursement.`
+                  : 'Post-Interest Active: Standard Arrears method. Full net loan disbursed now; interest accrues for the elapsed cycle.'}
+              </span>
+            </div>
+
+            {/* RENEWAL SETTLEMENT PANEL (Only visible when renewing an existing loan under same Loan No) */}
+            {renewingPledge && (
+              <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3.5 space-y-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-extrabold text-indigo-950 flex items-center gap-1.5">
+                    <IndianRupee className="w-3.5 h-3.5 text-indigo-700" />
+                    Renewal Settlement &amp; Fresh Cycle Calculator ({renewingPledge.pledge_no})
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-indigo-900 mb-1">
+                      Pending Interest Settled (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={renewalSettledInterest}
+                      onChange={(e) => setRenewalSettledInterest(Number(e.target.value))}
+                      className="w-full bg-white border border-indigo-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-indigo-900 mb-1">
+                      Principal Paid / Settled (₹)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max={renewalPrevPrincipal}
+                      value={renewalSettledPrincipal}
+                      onChange={(e) => setRenewalSettledPrincipal(Number(e.target.value))}
+                      className="w-full bg-white border border-indigo-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-indigo-900 mb-1">
+                      Settlement Mode
+                    </label>
+                    <select
+                      value={renewalPaymentMode}
+                      onChange={(e) => setRenewalPaymentMode(e.target.value)}
+                      className="w-full bg-white border border-indigo-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    >
+                      <option value="cash">Cash</option>
+                      <option value="bank">Bank (NEFT/IMPS)</option>
+                      <option value="upi">UPI</option>
+                      <option value="card">Card</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="bg-white rounded-lg p-2.5 border border-indigo-200 font-mono tabular-nums space-y-1 text-[11px]">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Previous Principal Balance:</span>
+                    <span className="font-bold text-slate-900">₹{renewalPrevPrincipal.toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Carry-Over Principal (After Settlement):</span>
+                    <span className="font-bold text-slate-900">₹{renewalCarryPrincipal.toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>New Re-Valued Loan Principal:</span>
+                    <span className="font-bold text-indigo-900">₹{(Number(sanctionedLoan) || 0).toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="flex justify-between pt-1.5 border-t border-indigo-100 font-extrabold text-xs">
+                    <span>
+                      {renewalNetCashToBorrower >= 0
+                        ? 'Net Top-Up Cash Paid to Borrower:'
+                        : 'Net Cash Collected from Borrower:'}
+                    </span>
+                    <span className={renewalNetCashToBorrower >= 0 ? 'text-emerald-700' : 'text-indigo-800'}>
+                      ₹{Math.abs(renewalNetCashToBorrower).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Loan Repayment Type Selector (Interest Type vs EMI Type) & Disbursement Payment Mode */}
+            {!renewingPledge && (
+              <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Loan Repayment Type
+                  </label>
+                  <select
+                    value={loanRepaymentType}
+                    onChange={(e) => setLoanRepaymentType(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
+                  >
+                    <option value="interest">Interest Type — Periodic interest; principal at closure</option>
+                    <option value="emi">EMI Type — Scheduled monthly principal + interest</option>
+                  </select>
+                </div>
+
+                {loanRepaymentType === 'emi' && (
+                  <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-300 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
+                        <Calculator className="w-4 h-4 text-emerald-700" />
+                        EMI Scheme Breakdown ({selectedScheme?.interest_rate_monthly}%/mo · {emiTenureMonths}m)
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={emiTenureMonths}
+                          onChange={(e) => setEmiTenureMonths(Number(e.target.value))}
+                          className="bg-white border border-emerald-300 rounded-md px-2 py-0.5 text-xs font-bold text-slate-900"
+                        >
+                          {[3, 6, 9, 12, 18, 24, 36].map((m) => (
+                            <option key={m} value={m}>{m} Months</option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => setShowEmiScheduleModal(true)}
+                          className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
+                        >
+                          View Schedule
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+                      <div className="bg-white/90 p-2 rounded-lg border border-emerald-200">
+                        <span className="block text-[10px] text-slate-500 font-semibold">Monthly EMI</span>
+                        <strong className="text-sm font-mono font-black text-emerald-900">₹{estimatedMonthlyEmi.toLocaleString('en-IN')}</strong>
+                      </div>
+                      <div className="bg-white/90 p-2 rounded-lg border border-emerald-200">
+                        <span className="block text-[10px] text-slate-500 font-semibold">Principal Split</span>
+                        <strong className="text-xs font-mono font-extrabold text-slate-800">₹{(Number(sanctionedLoan) || 0).toLocaleString('en-IN')}</strong>
+                      </div>
+                      <div className="bg-white/90 p-2 rounded-lg border border-emerald-200">
+                        <span className="block text-[10px] text-slate-500 font-semibold">Interest Split</span>
+                        <strong className="text-xs font-mono font-extrabold text-amber-900">₹{emiPlan.total_interest.toLocaleString('en-IN')}</strong>
+                      </div>
+                      <div className="bg-white/90 p-2 rounded-lg border border-emerald-200">
+                        <span className="block text-[10px] text-slate-500 font-semibold">Total Payable</span>
+                        <strong className="text-xs font-mono font-black text-slate-900">₹{emiPlan.total_payable.toLocaleString('en-IN')}</strong>
+                      </div>
+                    </div>
+
+                    <div className="bg-white/70 p-2 rounded-lg border border-emerald-100 flex items-center justify-between text-[11px] text-slate-700">
+                      <span>1st Installment Component Split:</span>
+                      <span className="font-mono font-bold text-slate-900">
+                        Principal: <span className="text-emerald-800 font-extrabold">₹{firstInstallmentSplit.principal_component.toLocaleString('en-IN')}</span> + Interest: <span className="text-amber-800 font-extrabold">₹{firstInstallmentSplit.interest_component.toLocaleString('en-IN')}</span>
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Disbursement Payment Mode (Synced to Accounts)
+                  </label>
+                  <select
+                    value={disbursementPaymentMode}
+                    onChange={(e) => setDisbursementPaymentMode(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="bank">Bank</option>
+                    <option value="upi">UPI</option>
+                    <option value="card">Card</option>
+                  </select>
+                  {disbursementPaymentMode !== 'cash' && (
+                    <input
+                      type="text"
+                      value={disbursementRef}
+                      onChange={(e) => setDisbursementRef(e.target.value)}
+                      placeholder={`Enter ${disbursementPaymentMode.toUpperCase()} UTR / Transaction Ref No`}
+                      className="mt-2 w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-none"
+                    />
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-1.5 text-xs font-mono">
+              <div className="flex justify-between text-slate-600">
+                <span>{loanRepaymentType === 'emi' ? `Estimated Monthly EMI (${emiTenureMonths}m):` : 'Monthly Interest Accrual:'}</span>
+                <span className="font-bold text-amber-900">
+                  ₹{(loanRepaymentType === 'emi' ? estimatedMonthlyEmi : monthlyInterestEstimate).toLocaleString('en-IN')} / mo
+                </span>
+              </div>
+              {processingFee > 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Processing Fee ({processingFeePercent}%):</span>
+                  <span>-₹{processingFee}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-slate-600">
+                <span>Doc Fee (Packet Seal &amp; Charges):</span>
+                <span>-₹{Number(docCharges) || 0}</span>
+              </div>
+              {Number(appraisalFee) > 0 && (
+                <div className="flex justify-between text-slate-600">
+                  <span>Appraisal Fee:</span>
+                  <span>-₹{Number(appraisalFee) || 0}</span>
+                </div>
+              )}
+              {interestMethod === 'pre' && (
+                <div className="flex justify-between text-amber-800 font-bold bg-amber-50/60 px-1.5 py-0.5 rounded">
+                  <span>Advance Interest (Month 1):</span>
+                  <span>-₹{advanceInterest}</span>
+                </div>
+              )}
+              <div className="flex justify-between pt-2 border-t border-slate-200 text-slate-950 font-extrabold text-sm">
+                <span>
+                  {renewingPledge
+                    ? 'New Cycle Sanctioned Principal:'
+                    : `Net Disbursed (${disbursementPaymentMode.toUpperCase()}):`}
+                </span>
+                <span className="text-emerald-700 font-black">
+                  ₹{(renewingPledge ? (Number(sanctionedLoan) || 0) : netDisbursed).toLocaleString('en-IN')}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">Pawn Remarks / Notes</label>
+              <IndicInput
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Borrower purpose or remarks / குறிப்பு"
+                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:border-amber-500 focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* SECTION 5: DUAL IMAGE UPLOAD — CUSTOMER PHOTO & JEWEL / ITEM PHOTO(S) */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* 4A: Customer Photo (Customer Image) */}
           <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
@@ -2438,547 +2913,14 @@ export default function PledgeForm({
                 </div>
               )}
             </div>
-          </div>
-        </div>
 
-        {/* SECTION 5: Valuation, Sanction, and Schemes */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-slate-50 border border-slate-200 rounded-xl p-4">
-          {/* Left Column: Valuation & LTV */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-              <Calculator className="w-4 h-4 text-amber-600" />
-              Appraisal & Sanction Valuation
-            </h3>
-
-            <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-2 text-xs">
-              <div className="flex justify-between text-slate-600">
-                <span>Certified Net Gold Weight:</span>
-                <span className="font-mono font-bold text-slate-900">{totalNetWeight.toFixed(3)}g</span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Gold Rate Applied:</span>
-                <span className="font-mono font-bold text-amber-900">₹{currentGoldRate.toLocaleString()} / g</span>
-              </div>
-              <div className="flex justify-between text-slate-600 pt-1 border-t border-slate-100">
-                <span>Market Valuation:</span>
-                <span className="font-mono font-black text-slate-900 text-sm">₹{marketValuation.toLocaleString()}</span>
-              </div>
-
-              {/* LTV Slider */}
-              <div className="pt-2">
-                <div className="flex justify-between text-xs mb-1">
-                  <span className="text-slate-600 font-medium">LTV Ratio:</span>
-                  <span className="font-mono font-bold text-amber-900">{ltvPercent}%</span>
-                </div>
-                <input
-                  type="range"
-                  min="50"
-                  max="85"
-                  step="1"
-                  value={ltvPercent}
-                  onChange={(e) => setLtvPercent(Number(e.target.value))}
-                  className="w-full accent-amber-500 cursor-pointer"
-                />
-                <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
-                  <span>50%</span>
-                  <span className="text-emerald-700 font-bold">75% (RBI Norm)</span>
-                  <span>85%</span>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100 font-bold">
-                <span className="text-slate-700">Max Eligible Loan:</span>
-                <div className="flex items-center gap-2">
-                  <span className="font-black text-emerald-700 font-mono text-sm">₹{maxEligibleLoan.toLocaleString()}</span>
-                  <button
-                    type="button"
-                    onClick={() => setSanctionedLoan(maxEligibleLoan)}
-                    className="text-[10px] text-indigo-700 hover:text-indigo-900 underline font-bold cursor-pointer"
-                  >
-                    Apply Max Permissible
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Sanctioned Amount */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-bold text-slate-800">
-                  Disbursed Loan Principal (₹) *
-                </label>
-                <span
-                  className={`text-[11px] font-mono font-extrabold px-2 py-0.5 rounded ${isLtvOverThreshold
-                      ? 'bg-red-100 text-red-700 border border-red-200'
-                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                    }`}
-                >
-                  Effective LTV: {effectiveLtv}% (Safe ≤ {safeLtvThreshold}%)
-                </span>
-              </div>
-              <div className="relative">
-                <span className="absolute left-3 top-2.5 text-slate-400 font-mono text-sm">₹</span>
-                <input
-                  type="number"
-                  value={sanctionedLoan}
-                  onChange={(e) => setSanctionedLoan(Number(e.target.value))}
-                  className={`w-full bg-white border rounded-lg pl-8 pr-4 py-2 font-mono font-black text-base focus:outline-none ${isLtvOverThreshold
-                      ? 'border-red-400 text-red-900 focus:border-red-600'
-                      : 'border-slate-300 text-amber-950 focus:border-amber-500'
-                    }`}
-                  required
-                />
-              </div>
-
-              {(isLtvOverThreshold || isMarketDropToday) && (
-                <div className="mt-2 p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-800 text-[11px] flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-                  <div>
-                    {isLtvOverThreshold && (
-                      <p className="font-bold">
-                        LTV Alert: Sanctioned loan ({effectiveLtv}% LTV) exceeds safe threshold of {safeLtvThreshold}%.
-                      </p>
-                    )}
-                    {isMarketDropToday && (
-                      <p className="text-red-700">
-                        Market Drop Advisory: Benchmark 22K rate dropped today — verify collateral margin before disbursing.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Right Column: Scheme Selection & Cash Handover */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-              <Layers className="w-4 h-4 text-amber-600" />
-              Scheme Terms & Net Cash Handover
-            </h3>
-
-            {/* Loan Date & Calculated Due Date */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Loan Date (DD/MM/YYYY) *
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="DD/MM/YYYY"
-                    value={loanDateText}
-                    onChange={(e) => {
-                      const raw = e.target.value;
-                      setLoanDateText(raw);
-                      const parsed = parseDateToIso(raw);
-                      if (parsed) setLoanDate(parsed);
-                    }}
-                    onBlur={() => setLoanDateText(formatDate(loanDate))}
-                    className="flex-1 bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
-                    required
-                  />
-                  <input
-                    type="date"
-                    aria-label="Pick Loan Date"
-                    value={loanDate}
-                    onChange={(e) => {
-                      const nextIso = e.target.value;
-                      if (nextIso) {
-                        setLoanDate(nextIso);
-                        setLoanDateText(formatDate(nextIso));
-                      }
-                    }}
-                    className="w-9 bg-white border border-slate-300 rounded-lg px-1.5 py-1.5 text-xs text-slate-700 focus:border-amber-500 focus:outline-none cursor-pointer"
-                  />
-                </div>
-              </div>
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block text-xs font-semibold text-slate-700">
-                    Calculated Due Date
-                  </label>
-                  <span className="text-[10px] text-slate-500">
-                    {loanRepaymentType === 'emi' ? `${emiTenureMonths} Mo EMI` : `${selectedScheme?.max_tenure_months || 12} Mo Scheme`}
-                  </span>
-                </div>
-                {isEditMode ? (
-                  <input
-                    type="date"
-                    value={editDueDate || computedDueDate}
-                    onChange={(e) => setEditDueDate(e.target.value)}
-                    className="w-full bg-amber-50/50 border border-amber-300 rounded-lg px-3 py-2 text-xs font-mono font-bold text-amber-950 focus:border-amber-500 focus:outline-none"
-                  />
-                ) : (
-                  <div className="w-full bg-slate-100 border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono font-extrabold text-slate-800 flex items-center justify-between">
-                    <span>{computedDueDate ? formatDate(computedDueDate) : '—'}</span>
-                    <span className="text-[10px] font-sans font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">Auto Synced</span>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Scheme Selection */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Select Scheme (Scheme Master) *
-              </label>
-              <select
-                value={selectedSchemeId}
-                onChange={(e) => setSelectedSchemeId(e.target.value)}
-                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:border-amber-500 focus:outline-none"
-              >
-                {schemes.map(s => (
-                  <option key={s.id} value={s.id}>
-                    {s.scheme_name} [{s.scheme_mode === 'monthly' ? 'Monthly Dynamic' : s.scheme_mode === 'slab' ? 'Slab' : 'Single'}] - {s.interest_rate_monthly}%/mo
-                  </option>
-                ))}
-              </select>
-              {selectedScheme && selectedScheme.scheme_mode === 'monthly' && Array.isArray(selectedScheme.monthly_rates) && selectedScheme.monthly_rates.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {selectedScheme.monthly_rates.map((mr) => (
-                    <span
-                      key={mr.month}
-                      className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-900 border border-blue-200 font-mono text-[10px] font-bold"
-                    >
-                      M{mr.month}: {mr.rate_monthly}%
-                    </span>
-                  ))}
-                </div>
-              )}
-              {selectedScheme && selectedScheme.scheme_mode === 'slab' && Array.isArray(selectedScheme.slab_config) && selectedScheme.slab_config.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {selectedScheme.slab_config.map((sl, idx) => (
-                    <span
-                      key={idx}
-                      className="px-1.5 py-0.5 rounded bg-purple-50 text-purple-900 border border-purple-200 font-mono text-[10px] font-bold"
-                    >
-                      M{sl.from_month}-{sl.to_month}: {sl.rate_pm}%/mo
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Interest Method & Fee Inputs (Doc Fee & Appraisal Fee) */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Interest Method *
-                </label>
-                <select
-                  value={interestMethod}
-                  onChange={(e) => setInterestMethod(e.target.value)}
-                  className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
-                >
-                  <option value="post">Post (Arrears / End of Period)</option>
-                  <option value="pre">Pre (Advance / Upfront Interest)</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Doc Fee (₹)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-2.5 top-2 text-slate-400 font-mono text-xs">₹</span>
-                  <input
-                    type="number"
-                    min="0"
-                    value={docCharges}
-                    onChange={(e) => setDocCharges(Number(e.target.value))}
-                    placeholder="50"
-                    className="w-full bg-white border border-slate-300 rounded-lg pl-6 pr-3 py-1.5 text-xs font-mono font-bold text-slate-900 tabular-nums focus:border-amber-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Appraisal Fee (₹)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-2.5 top-2 text-slate-400 font-mono text-xs">₹</span>
-                  <input
-                    type="number"
-                    min="0"
-                    value={appraisalFee}
-                    onChange={(e) => setAppraisalFee(Number(e.target.value))}
-                    placeholder="0"
-                    className="w-full bg-white border border-slate-300 rounded-lg pl-6 pr-3 py-1.5 text-xs font-mono font-bold text-slate-900 tabular-nums focus:border-amber-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Interest Method Explanation Badge */}
-            <div className={`p-2 rounded-lg text-[11px] flex items-center gap-2 border ${
-              interestMethod === 'pre'
-                ? 'bg-amber-50 border-amber-300 text-amber-900'
-                : 'bg-blue-50 border-blue-200 text-blue-900'
-            }`}>
-              <AlertCircle className="w-4 h-4 shrink-0" />
-              <span>
-                {interestMethod === 'pre'
-                  ? `Pre-Interest Active: 1st month interest (-₹${advanceInterest.toLocaleString('en-IN')}) will be deducted upfront at disbursement.`
-                  : 'Post-Interest Active: Standard Arrears method. Full net loan disbursed now; interest accrues for the elapsed cycle.'}
-              </span>
-            </div>
-
-            {/* RENEWAL SETTLEMENT PANEL (Only visible when renewing an existing loan under same Loan No) */}
-            {renewingPledge && (
-              <div className="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3.5 space-y-3 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-indigo-950 flex items-center gap-1.5">
-                    <IndianRupee className="w-3.5 h-3.5 text-indigo-700" />
-                    Renewal Settlement &amp; Fresh Cycle Calculator ({renewingPledge.pledge_no})
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div>
-                    <label className="block text-[11px] font-bold text-indigo-900 mb-1">
-                      Pending Interest Settled (₹)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={renewalSettledInterest}
-                      onChange={(e) => setRenewalSettledInterest(Number(e.target.value))}
-                      className="w-full bg-white border border-indigo-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-indigo-900 mb-1">
-                      Principal Paid / Settled (₹)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      max={renewalPrevPrincipal}
-                      value={renewalSettledPrincipal}
-                      onChange={(e) => setRenewalSettledPrincipal(Number(e.target.value))}
-                      className="w-full bg-white border border-indigo-300 rounded-lg px-2.5 py-1.5 font-mono font-bold text-slate-900 focus:border-indigo-500 focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-indigo-900 mb-1">
-                      Settlement Mode
-                    </label>
-                    <select
-                      value={renewalPaymentMode}
-                      onChange={(e) => setRenewalPaymentMode(e.target.value)}
-                      className="w-full bg-white border border-indigo-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none"
-                    >
-                      <option value="cash">Cash</option>
-                      <option value="bank">Bank (NEFT/IMPS)</option>
-                      <option value="upi">UPI</option>
-                      <option value="card">Card</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-lg p-2.5 border border-indigo-200 font-mono tabular-nums space-y-1 text-[11px]">
-                  <div className="flex justify-between text-slate-600">
-                    <span>Previous Principal Balance:</span>
-                    <span className="font-bold text-slate-900">₹{renewalPrevPrincipal.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Carry-Over Principal (After Settlement):</span>
-                    <span className="font-bold text-slate-900">₹{renewalCarryPrincipal.toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>New Re-Valued Loan Principal:</span>
-                    <span className="font-bold text-indigo-900">₹{(Number(sanctionedLoan) || 0).toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="flex justify-between pt-1.5 border-t border-indigo-100 font-extrabold text-xs">
-                    <span>
-                      {renewalNetCashToBorrower >= 0
-                        ? 'Net Top-Up Cash Paid to Borrower:'
-                        : 'Net Cash Collected from Borrower:'}
-                    </span>
-                    <span className={renewalNetCashToBorrower >= 0 ? 'text-emerald-700' : 'text-indigo-800'}>
-                      ₹{Math.abs(renewalNetCashToBorrower).toLocaleString('en-IN')}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Loan Repayment Type Selector (Interest Type vs EMI Type) & Disbursement Payment Mode */}
-            {!renewingPledge && (
-              <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Loan Repayment Type
-                  </label>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setLoanRepaymentType('interest')}
-                      className={`p-2 rounded-lg border text-left transition-all ${loanRepaymentType === 'interest'
-                          ? 'bg-blue-50 border-blue-500 text-blue-950 shadow-2xs'
-                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                        }`}
-                    >
-                      <span className="block text-xs font-extrabold">Interest Type</span>
-                      <span className="block text-[10px] text-slate-500">Periodic interest; principal at closure</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setLoanRepaymentType('emi')}
-                      className={`p-2 rounded-lg border text-left transition-all ${loanRepaymentType === 'emi'
-                          ? 'bg-emerald-50 border-emerald-500 text-emerald-950 shadow-2xs'
-                          : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                        }`}
-                    >
-                      <span className="block text-xs font-extrabold">EMI Type</span>
-                      <span className="block text-[10px] text-slate-500">Scheduled monthly principal + interest</span>
-                    </button>
-                  </div>
-                </div>
-
-                {loanRepaymentType === 'emi' && (
-                  <div className="p-3 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-300 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
-                        <Calculator className="w-4 h-4 text-emerald-700" />
-                        EMI Scheme Breakdown ({selectedScheme?.interest_rate_monthly}%/mo · {emiTenureMonths}m)
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <select
-                          value={emiTenureMonths}
-                          onChange={(e) => setEmiTenureMonths(Number(e.target.value))}
-                          className="bg-white border border-emerald-300 rounded-md px-2 py-0.5 text-xs font-bold text-slate-900"
-                        >
-                          {[3, 6, 9, 12, 18, 24, 36].map((m) => (
-                            <option key={m} value={m}>{m} Months</option>
-                          ))}
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() => setShowEmiScheduleModal(true)}
-                          className="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer"
-                        >
-                          View Schedule
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
-                      <div className="bg-white/90 p-2 rounded-lg border border-emerald-200">
-                        <span className="block text-[10px] text-slate-500 font-semibold">Monthly EMI</span>
-                        <strong className="text-sm font-mono font-black text-emerald-900">₹{estimatedMonthlyEmi.toLocaleString('en-IN')}</strong>
-                      </div>
-                      <div className="bg-white/90 p-2 rounded-lg border border-emerald-200">
-                        <span className="block text-[10px] text-slate-500 font-semibold">Principal Split</span>
-                        <strong className="text-xs font-mono font-extrabold text-slate-800">₹{(Number(sanctionedLoan) || 0).toLocaleString('en-IN')}</strong>
-                      </div>
-                      <div className="bg-white/90 p-2 rounded-lg border border-emerald-200">
-                        <span className="block text-[10px] text-slate-500 font-semibold">Interest Split</span>
-                        <strong className="text-xs font-mono font-extrabold text-amber-900">₹{emiPlan.total_interest.toLocaleString('en-IN')}</strong>
-                      </div>
-                      <div className="bg-white/90 p-2 rounded-lg border border-emerald-200">
-                        <span className="block text-[10px] text-slate-500 font-semibold">Total Payable</span>
-                        <strong className="text-xs font-mono font-black text-slate-900">₹{emiPlan.total_payable.toLocaleString('en-IN')}</strong>
-                      </div>
-                    </div>
-
-                    <div className="bg-white/70 p-2 rounded-lg border border-emerald-100 flex items-center justify-between text-[11px] text-slate-700">
-                      <span>1st Installment Component Split:</span>
-                      <span className="font-mono font-bold text-slate-900">
-                        Principal: <span className="text-emerald-800 font-extrabold">₹{firstInstallmentSplit.principal_component.toLocaleString('en-IN')}</span> + Interest: <span className="text-amber-800 font-extrabold">₹{firstInstallmentSplit.interest_component.toLocaleString('en-IN')}</span>
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                    Disbursement Payment Mode (Synced to Accounts)
-                  </label>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {[
-                      { id: 'cash', label: 'Cash' },
-                      { id: 'bank', label: 'Bank' },
-                      { id: 'upi', label: 'UPI' },
-                      { id: 'card', label: 'Card' }
-                    ].map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setDisbursementPaymentMode(m.id)}
-                        className={`py-2 rounded-lg border text-xs font-bold transition-all ${disbursementPaymentMode === m.id
-                            ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-2xs'
-                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                          }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                  {disbursementPaymentMode !== 'cash' && (
-                    <input
-                      type="text"
-                      value={disbursementRef}
-                      onChange={(e) => setDisbursementRef(e.target.value)}
-                      placeholder={`Enter ${disbursementPaymentMode.toUpperCase()} UTR / Transaction Ref No`}
-                      className="mt-2 w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-mono text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-none"
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-
-            <div className="bg-white p-3.5 rounded-xl border border-slate-200 space-y-1.5 text-xs font-mono">
-              <div className="flex justify-between text-slate-600">
-                <span>{loanRepaymentType === 'emi' ? `Estimated Monthly EMI (${emiTenureMonths}m):` : 'Monthly Interest Accrual:'}</span>
-                <span className="font-bold text-amber-900">
-                  ₹{(loanRepaymentType === 'emi' ? estimatedMonthlyEmi : monthlyInterestEstimate).toLocaleString('en-IN')} / mo
-                </span>
-              </div>
-              {processingFee > 0 && (
-                <div className="flex justify-between text-slate-600">
-                  <span>Processing Fee ({processingFeePercent}%):</span>
-                  <span>-₹{processingFee}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-slate-600">
-                <span>Doc Fee (Packet Seal &amp; Charges):</span>
-                <span>-₹{Number(docCharges) || 0}</span>
-              </div>
-              {Number(appraisalFee) > 0 && (
-                <div className="flex justify-between text-slate-600">
-                  <span>Appraisal Fee:</span>
-                  <span>-₹{Number(appraisalFee) || 0}</span>
-                </div>
-              )}
-              {interestMethod === 'pre' && (
-                <div className="flex justify-between text-amber-800 font-bold bg-amber-50/60 px-1.5 py-0.5 rounded">
-                  <span>Advance Interest (Month 1):</span>
-                  <span>-₹{advanceInterest}</span>
-                </div>
-              )}
-              <div className="flex justify-between pt-2 border-t border-slate-200 text-slate-950 font-extrabold text-sm">
-                <span>
-                  {renewingPledge
-                    ? 'New Cycle Sanctioned Principal:'
-                    : `Net Disbursed (${disbursementPaymentMode.toUpperCase()}):`}
-                </span>
-                <span className="text-emerald-700 font-black">
-                  ₹{(renewingPledge ? (Number(sanctionedLoan) || 0) : netDisbursed).toLocaleString('en-IN')}
-                </span>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Pawn Remarks / Notes</label>
-              <IndicInput
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Borrower purpose or remarks / குறிப்பு"
-                className="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs text-slate-900 focus:border-amber-500 focus:outline-none"
+            <div className="border-t border-amber-200 pt-3">
+              <SignaturePad
+                value={customerSignature}
+                onChange={setCustomerSignature}
+                label="Customer Digital Signature"
+                helperText="Customer sign here using mouse, stylus, or touch"
+                height={110}
               />
             </div>
           </div>

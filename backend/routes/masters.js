@@ -239,12 +239,18 @@ router.post('/jewels', requirePermission('masters'), (req, res) => {
   if (!item_name) {
     return res.status(400).json({ error: 'Jewel item name is required' });
   }
+  if (!['Gold', 'Silver'].includes(category)) {
+    return res.status(400).json({ error: 'Category must be Gold or Silver' });
+  }
+  if (category === 'Gold' && !['22K (916)', '18K (750)'].includes(standard_purity)) {
+    return res.status(400).json({ error: 'Gold purity must be 22K (916) or 18K (750)' });
+  }
   const nextId = (store.jewelMaster?.length || 0) + 1;
   const newJewel = {
     id: nextId,
     category,
     item_name,
-    standard_purity,
+    standard_purity: category === 'Silver' ? 'Normal' : standard_purity,
     deduction_rule,
     description,
     is_active: 1
@@ -259,7 +265,21 @@ router.put('/jewels/:id', requirePermission('masters'), (req, res) => {
   const id = parseInt(req.params.id, 10);
   const idx = store.jewelMaster.findIndex(j => j.id === id);
   if (idx === -1) return res.status(404).json({ error: 'Jewel item not found' });
-  store.jewelMaster[idx] = { ...store.jewelMaster[idx], ...req.body, id };
+  const category = req.body.category ?? store.jewelMaster[idx].category ?? 'Gold';
+  const standardPurity = req.body.standard_purity ?? store.jewelMaster[idx].standard_purity ?? '22K (916)';
+  if (!['Gold', 'Silver'].includes(category)) {
+    return res.status(400).json({ error: 'Category must be Gold or Silver' });
+  }
+  if (category === 'Gold' && !['22K (916)', '18K (750)'].includes(standardPurity)) {
+    return res.status(400).json({ error: 'Gold purity must be 22K (916) or 18K (750)' });
+  }
+  store.jewelMaster[idx] = {
+    ...store.jewelMaster[idx],
+    ...req.body,
+    id,
+    category,
+    standard_purity: category === 'Silver' ? 'Normal' : standardPurity
+  };
   res.json(store.jewelMaster[idx]);
 });
 

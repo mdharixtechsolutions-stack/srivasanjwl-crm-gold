@@ -43,7 +43,7 @@ export default function SignaturePad({
       img.src = value;
       setHasStroke(true);
     }
-  }, [height]);
+  }, [height, value]);
 
   const getCoords = (e) => {
     const canvas = canvasRef.current;

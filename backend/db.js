@@ -11,6 +11,7 @@ import { MongoClient } from 'mongodb';
 import dotenv from 'dotenv';
 import { buildEmiSchedule } from './utils/emiUtils.js';
 import { AREA_MASTER_LOCATIONS } from '../shared/areaMasterLocations.js';
+import { JEWEL_MASTER_SEED_ITEMS } from '../shared/jewelMasterSeedItems.js';
 dotenv.config();
 
 const DATA_DIR = path.join(process.cwd(), 'data');
@@ -286,6 +287,7 @@ const store = {
     { id: 5, category: 'Gold', item_name: 'Men Signet Ring (மோதிரம்)', standard_purity: '22K (916)', deduction_rule: 'Synthetic Stone Deduction', description: 'Cast gold gent or lady ring', is_active: 1 },
     { id: 6, category: 'Gold', item_name: 'Lakshmi Hanging Jhumkas (ஜிமிக்கி)', standard_purity: '22K (916)', deduction_rule: 'Screw/Stem Actual Deduction', description: 'Traditional design earrings', is_active: 1 },
     { id: 7, category: 'Silver', item_name: 'Silver Anklet Kolusu (கொலுசு)', standard_purity: '925 Silver', deduction_rule: 'Steel Screw Deduction (0.5g)', description: 'Hallmarked fine silver anklets', is_active: 1 }
+    , ...JEWEL_MASTER_SEED_ITEMS.map((item, index) => ({ id: index + 8, ...item }))
   ],
   staff: [
     {
@@ -1197,6 +1199,40 @@ function ensureAreaMasterLocations() {
   return changed;
 }
 
+function ensureJewelMasterItems() {
+  if (!Array.isArray(store.jewelMaster)) store.jewelMaster = [];
+
+  const legacyAliases = new Map([
+    ['தோடு தொங்கல்', ['THODU THONGAL']],
+    ['T V மோதிரம்', ['TV MOTHIRAM']]
+  ]);
+  const existingNames = new Set(
+    store.jewelMaster.map((item) => String(item.item_name || '').trim().toLocaleLowerCase())
+  );
+  let nextId = store.jewelMaster.reduce((maxId, item) => Math.max(maxId, Number(item.id) || 0), 0) + 1;
+  let changed = false;
+
+  for (const item of JEWEL_MASTER_SEED_ITEMS) {
+    const nameKey = item.item_name.trim().toLocaleLowerCase();
+    if (existingNames.has(nameKey)) continue;
+
+    const aliases = legacyAliases.get(item.item_name) || [];
+    const legacyItem = store.jewelMaster.find((stored) => aliases.includes(String(stored.item_name || '').trim().toUpperCase()));
+    if (legacyItem) {
+      Object.assign(legacyItem, item, { id: legacyItem.id });
+      existingNames.add(nameKey);
+      changed = true;
+      continue;
+    }
+
+    store.jewelMaster.push({ id: nextId++, ...item });
+    existingNames.add(nameKey);
+    changed = true;
+  }
+
+  return changed;
+}
+
 async function syncStoreToMongo() {
   if (!isMongoConnected || !mongoDb) return;
   try {
@@ -1333,13 +1369,15 @@ async function autoInitMySqlSchema(connection) {
       full_name VARCHAR(120) NOT NULL,
       relative_relation VARCHAR(20) DEFAULT 'S/O',
       relative_name VARCHAR(120) NOT NULL,
-      phone VARCHAR(20) NOT NULL,
+      phone VARCHAR(20) DEFAULT NULL,
       secondary_phone VARCHAR(20),
       email VARCHAR(100),
-      aadhaar_number VARCHAR(20) NOT NULL,
+      aadhaar_number VARCHAR(20) DEFAULT NULL,
       pan_number VARCHAR(20),
       address TEXT NOT NULL,
       landmark VARCHAR(120),
+      taluk VARCHAR(100) DEFAULT NULL,
+      post_name VARCHAR(120) DEFAULT NULL,
       city VARCHAR(60) NOT NULL DEFAULT 'Chennai',
       state VARCHAR(60) NOT NULL DEFAULT 'Tamil Nadu',
       pincode VARCHAR(10) NOT NULL,
@@ -1447,6 +1485,14 @@ async function autoInitMySqlSchema(connection) {
       // Table already exists or structure initialized
     }
   }
+  for (const sql of [
+    'ALTER TABLE customers MODIFY phone VARCHAR(20) DEFAULT NULL',
+    'ALTER TABLE customers MODIFY aadhaar_number VARCHAR(20) DEFAULT NULL',
+    'ALTER TABLE customers ADD COLUMN taluk VARCHAR(100) DEFAULT NULL',
+    'ALTER TABLE customers ADD COLUMN post_name VARCHAR(120) DEFAULT NULL'
+  ]) {
+    try { await connection.query(sql); } catch { /* Column may already exist. */ }
+  }
 }
 
 // Initialize MongoDB Atlas (if MONGODB_URI is set) or MySQL pool, with disk fallback
@@ -1469,11 +1515,14 @@ export async function initDb() {
         if (!Array.isArray(store.staffAttendance)) store.staffAttendance = [];
         if (!Array.isArray(store.staffSalarySlips)) store.staffSalarySlips = [];
         if (!Array.isArray(store.staffLoginLogs)) store.staffLoginLogs = [];
-        if (ensureAreaMasterLocations()) await syncStoreToMongo();
+        const areaSeedChanged = ensureAreaMasterLocations();
+        const jewelSeedChanged = ensureJewelMasterItems();
+        if (areaSeedChanged || jewelSeedChanged) await syncStoreToMongo();
         console.log(`[Sri Vasan Jewellers] Connected to MongoDB Atlas database "${MONGODB_DB_NAME}" and loaded ${docs.length} collections.`);
       } else {
         hydrateStoreFromDisk();
         ensureAreaMasterLocations();
+        ensureJewelMasterItems();
         await syncStoreToMongo();
         console.log(`[Sri Vasan Jewellers] Connected to MongoDB Atlas database "${MONGODB_DB_NAME}" and seeded initial store collections.`);
       }
@@ -1547,7 +1596,9 @@ export async function initDb() {
     isMySqlConnected = false;
     console.warn(`[Sri Vasan Jewellers] MySQL server not reachable (${err.message}). Using seamless high-fidelity in-memory persistence store.`);
     hydrateStoreFromDisk();
-    if (ensureAreaMasterLocations()) persistStore();
+    const areaSeedChanged = ensureAreaMasterLocations();
+    const jewelSeedChanged = ensureJewelMasterItems();
+    if (areaSeedChanged || jewelSeedChanged) persistStore();
   }
 }
 
