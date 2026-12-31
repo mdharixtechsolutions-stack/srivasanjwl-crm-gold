@@ -38,6 +38,7 @@ import {
   TrendingUp,
   Scale
 } from 'lucide-react';
+import svjLogo from '../assets/images/logo.jpeg';
 import AiCustomerReviewPanel from './AiCustomerReviewPanel.jsx';
 import { api } from '../services/api.js';
 import WhatsAppShareButton from './WhatsAppShareButton.jsx';
@@ -344,7 +345,7 @@ export default function PawnTicketModal({
   const DEFAULT_PRINT_DESIGN = {
     header_title: 'PLEDGE TICKET & GOLD APPRAISAL CONTRACT',
     sub_title: 'Authorized Pawn Brokers & Gold Loan Bankers',
-    print_layout: 'dual_copy',
+    print_layout: 'pocket_copy',
     paper_size: 'a4',
     show_company_logo: true,
     show_branch_details: true,
@@ -366,21 +367,26 @@ export default function PawnTicketModal({
     terms_text: '1. The borrower affirms unencumbered legal ownership of all pledged jewellery. 2. Interest and repayment shall be settled according to the selected scheme and terms. 3. Overdue notices will be served after the statutory grace period before any public auction procedure.'
   };
 
-  const [ticketPrintDesign, setTicketPrintDesign] = useState(() => ({
+  const resolvePledgePrintDesign = (...designs) => ({
     ...DEFAULT_PRINT_DESIGN,
-    ...(companyProfile?.pledge_print_design || {}),
-    ...(printDesign || {})
-  }));
+    ...Object.assign({}, ...designs.filter(Boolean)),
+    print_layout: 'pocket_copy',
+    paper_size: 'a5'
+  });
+
+  const [ticketPrintDesign, setTicketPrintDesign] = useState(() =>
+    resolvePledgePrintDesign(companyProfile?.pledge_print_design, printDesign)
+  );
 
   useEffect(() => {
     if (printDesign && Object.keys(printDesign).length > 0) {
-      setTicketPrintDesign((prev) => ({ ...DEFAULT_PRINT_DESIGN, ...prev, ...printDesign }));
+      setTicketPrintDesign((prev) => resolvePledgePrintDesign(prev, printDesign));
     } else if (companyProfile?.pledge_print_design && Object.keys(companyProfile.pledge_print_design).length > 0) {
-      setTicketPrintDesign((prev) => ({ ...DEFAULT_PRINT_DESIGN, ...prev, ...companyProfile.pledge_print_design }));
+      setTicketPrintDesign((prev) => resolvePledgePrintDesign(prev, companyProfile.pledge_print_design));
     } else {
       api.getSettings().then((res) => {
         if (res?.pledge_print_design) {
-          setTicketPrintDesign((prev) => ({ ...DEFAULT_PRINT_DESIGN, ...prev, ...res.pledge_print_design }));
+          setTicketPrintDesign((prev) => resolvePledgePrintDesign(prev, res.pledge_print_design));
         }
       }).catch(() => { });
     }
@@ -710,7 +716,35 @@ export default function PawnTicketModal({
   };
 
   const handlePrint = () => {
-    window.print();
+    if (activeMode !== 'pledge_print' || ticketPrintDesign.print_layout !== 'pocket_copy') {
+      window.print();
+      return;
+    }
+
+    const printDocument = document.getElementById('pledge360-print-document');
+    const customerCopy = printDocument?.querySelector('.pledge360-pocket-second');
+    if (!printDocument || !customerCopy) {
+      window.print();
+      return;
+    }
+
+    const officeCopy = customerCopy.cloneNode(true);
+    officeCopy.classList.add('pledge360-office-copy');
+    officeCopy.querySelectorAll('*').forEach((node) => {
+      if (node.children.length === 0 && node.textContent.trim() === 'POCKET COPY') {
+        node.textContent = 'COMPANY OFFICE RECORD';
+      }
+    });
+    printDocument.appendChild(officeCopy);
+
+    const cleanupOfficeCopy = () => officeCopy.remove();
+    window.addEventListener('afterprint', cleanupOfficeCopy, { once: true });
+    try {
+      window.print();
+    } finally {
+      window.removeEventListener('afterprint', cleanupOfficeCopy);
+      cleanupOfficeCopy();
+    }
   };
 
   const handleSwitchAndPrint = (mode) => {
@@ -2352,7 +2386,9 @@ export default function PawnTicketModal({
                       <span>
                         {ticketPrintDesign.print_layout === 'thermal_80mm' || ticketPrintDesign.paper_size === 'thermal'
                           ? 'Print Thermal Ticket (80mm)'
-                          : ticketPrintDesign.print_layout === 'single_copy'
+                          : ticketPrintDesign.print_layout === 'pocket_copy'
+                            ? 'Print A5 Pocket Copy'
+                            : ticketPrintDesign.print_layout === 'single_copy'
                             ? 'Print Single Copy'
                             : 'Print Dual Copy (1 Sheet)'}
                       </span>
@@ -2363,9 +2399,12 @@ export default function PawnTicketModal({
                 {/* Printable Container honoring Settings -> Pledge Print Design */}
                 {(() => {
                   const isThermalLayout = ticketPrintDesign.print_layout === 'thermal_80mm' || ticketPrintDesign.paper_size === 'thermal';
-                  const isA5Layout = !isThermalLayout && ticketPrintDesign.paper_size === 'a5';
+                  const isPocketLayout = ticketPrintDesign.print_layout === 'pocket_copy';
+                  const isA5Layout = !isThermalLayout && (isPocketLayout || ticketPrintDesign.paper_size === 'a5');
                   const formatPrintCls = isThermalLayout
                     ? 'print-thermal-receipt max-w-[340px] mx-auto border border-dashed border-slate-500 p-3.5 rounded-lg bg-white text-[11px] font-mono'
+                    : isPocketLayout
+                      ? 'print-pocket-layout mx-auto bg-white text-slate-900 font-sans'
                     : isA5Layout
                       ? 'print-a5-receipt max-w-2xl mx-auto bg-white text-slate-900 font-sans space-y-2 print:space-y-1.5'
                       : 'print-a4-receipt max-w-4xl mx-auto bg-white text-slate-900 font-sans space-y-2 print:space-y-1.5';
@@ -2503,7 +2542,7 @@ export default function PawnTicketModal({
                     <div
                       id="pledge360-print-document"
                       data-printable="true"
-                      data-print-format={isA5Layout ? 'a5' : 'a4'}
+                      data-print-format={isPocketLayout ? 'a5-pocket' : isA5Layout ? 'a5' : 'a4'}
                       className={`printable-area ${formatPrintCls}`}
                     >
                       {ticketPrintDesign.print_layout === 'single_copy' ? (
@@ -2511,23 +2550,119 @@ export default function PawnTicketModal({
                       ) : (
                         <>
                           {/* 1. TOP: CUSTOMER COPY */}
-                          {renderTicketCopy('customer')}
+                          {ticketPrintDesign.print_layout !== 'pocket_copy' && renderTicketCopy('customer')}
 
                           {/* SCISSOR / TEAR CUT DIVIDER */}
-                          <div className="flex items-center gap-2 py-0.5 text-slate-500 select-none">
+                          {ticketPrintDesign.print_layout !== 'pocket_copy' && <div className="flex items-center gap-2 py-0.5 text-slate-500 select-none">
                             <Scissors className="w-3.5 h-3.5 shrink-0 text-slate-500" />
                             <div className="flex-1 border-t-2 border-dashed border-slate-400" />
                             <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-slate-500 whitespace-nowrap">
                               {t.cutLine}
                             </span>
                             <div className="flex-1 border-t-2 border-dashed border-slate-400" />
-                          </div>
+                          </div>}
 
-                          {/* 2. MIDDLE: COMPANY COPY */}
-                          {renderTicketCopy('company')}
+                          {/* 2. MIDDLE: POCKET COPY, populated from this pledge */}
+                          <div className="pledge360-pocket-second border-2 border-slate-900 bg-white text-slate-900">
+                            <div className="pledge-pocket-row grid grid-cols-12 min-h-[40mm] border-b-2 border-slate-900">
+                              <div className="col-span-4 border-r-2 border-slate-900 p-2">
+                                <div className="hidden">
+                                  <div className="min-w-0">
+                                    <div className="font-black text-sm uppercase">{effectiveCompanyName}</div>
+                                    <div className="text-[9px]">{effectiveCompanyAddress}</div>
+                                    <div className="text-[9px]">Ph: {effectiveCompanyPhone}</div>
+                                  </div>
+                                  <div className="text-right shrink-0">
+                                    <div className="font-bold text-[10px]">POCKET COPY</div>
+                                    <div className="font-mono font-black text-xl">{loan.pledge_no}</div>
+                                    <div className="font-mono text-[10px]">{loan.loan_date || loan.disbursement_date}</div>
+                                  </div>
+                                </div>
+                                <div className="mt-1 border-t border-slate-500 pt-1 text-[13px] leading-relaxed">
+                                  <strong className="text-[15px]">{loan.customerName}</strong> {loan.customerRelative || ''} ({loan.customerCode})<br />
+                                  {loan.customerAddress || ''}<br />
+                                  Mobile: {loan.customerPhone || '—'}　 Aadhaar: {loan.customerAadhaar || '—'}
+                                </div>
+                              </div>
+                              <div className="col-span-4 border-r-2 border-slate-900 p-2 text-center flex flex-col items-center justify-center">
+                                <div className="font-bold text-[10px]">POCKET COPY</div>
+                                <div className="font-mono font-black text-xl">{loan.pledge_no}</div>
+                                <div className="font-mono text-[10px]">{loan.loan_date || loan.disbursement_date}</div>
+                                <div className="w-full flex items-baseline justify-between gap-2 text-[12px]">
+                                  <span className="font-semibold">{loan.customerName}</span>
+                                  <strong className="font-mono text-[14px]">{formatCurrency(loan.loan_amount)}</strong>
+                                </div>
+                                <div className="font-mono text-[10px]">{loan.customerPhone || ''}</div>
+                                {ticketPrintDesign.show_barcode !== false && <PacketBarcodeSvg code={loan.packet_barcode || loan.pledge_no} width={155} height={20} />}
+                              </div>
+                              <div className="col-span-4 p-2 flex justify-center gap-2">
+                                {ticketPrintDesign.show_customer_photo !== false && (loan.customerPhoto
+                                  ? <img src={loan.customerPhoto} alt="Customer" className="w-[24mm] h-[24mm] object-cover border border-slate-500" />
+                                  : <div className="w-[24mm] h-[24mm] border border-slate-400 flex items-center justify-center text-[8px] text-center">Customer Photo</div>)}
+                                {ticketPrintDesign.show_jewel_photo !== false && (loan.jewelPhotos?.[0]
+                                  ? <img src={loan.jewelPhotos[0]} alt="Pledged jewel" className="w-[24mm] h-[24mm] object-cover border border-amber-500" />
+                                  : <div className="w-[24mm] h-[24mm] border border-dashed border-amber-500 flex flex-col items-center justify-center text-[9px] text-center text-amber-800"><Gem className="w-5 h-5" />No Item Photo</div>)}
+                              </div>
+                            </div>
+                            <div className="pledge-pocket-row grid grid-cols-12 min-h-[86mm]">
+                              <div className="col-span-3 border-r-2 border-slate-900 p-2 text-[10px] flex flex-col">
+                                <div className="font-bold border-b border-slate-500 pb-1">வரவு தொகை விவரம்</div>
+                                <div className="grid grid-cols-2 font-bold border-b border-slate-500 mt-1"><span>தேதி</span><span>தொகை</span></div>
+                                {loan.repaymentsHistory?.length ? loan.repaymentsHistory.slice(0, 5).map((payment, idx) => (
+                                  <div key={payment.id || idx} className="flex justify-between gap-1 border-b border-slate-200 py-0.5">
+                                    <span>{payment.payment_date || payment.date || `Payment ${idx + 1}`}</span>
+                                    <strong>{formatCurrency(payment.total_paid || payment.amount || 0)}</strong>
+                                  </div>
+                                )) : <div className="mt-1 text-slate-500">No repayments recorded</div>}
+                                <div className="flex-1 min-h-[45mm] pt-2">
+                                  {Array.from({ length: Math.max(0, 3 - (loan.repaymentsHistory?.length || 0)) }, (_, idx) => <div key={`ledger-line-${idx}`} className="h-[7mm] border-b border-slate-200" />)}
+                                </div>
+                                <div className="font-bold border-t border-slate-600 mt-auto pt-1">மொத்த தொகை: {formatCurrency(paymentTotals.total)}</div>
+                              </div>
+                              <div className="col-span-5 border-r-2 border-slate-900 p-3 flex flex-col justify-between">
+                                <div className="flex items-center justify-center gap-2">
+                                  {ticketPrintDesign.show_company_logo !== false && <img src={svjLogo} alt="Sri Vasan Jewellers logo" className="w-14 h-14 object-contain shrink-0" />}
+                                  <div className="text-center font-black text-[15px]">ஸ்ரீ வாசன் ஜுவல்லர்ஸ்</div>
+                                </div>
+                                <div className="text-center text-[11px] font-semibold">{effectiveCompanyPhone}</div>
+                                <div className="grid grid-cols-2 border border-slate-700 text-[11px] mt-1">
+                                  <div className="p-1 border-r border-slate-500">Date<br /><strong>{loan.loan_date || loan.disbursement_date}</strong></div>
+                                  <div className="p-1">Packet No<br /><strong>{loan.pledge_no}</strong></div>
+                                </div>
+                                <div className="mt-3 space-y-2 text-[12px]">
+                                  {(loan.items?.length ? loan.items : [{ item_description: loan.item_summary || 'தங்க நகைகள்', quantity: 1 }]).map((item, idx) => (
+                                    <div key={item.id || idx} className="flex justify-between gap-2">
+                                      <span>{idx + 1}. {item.item_description || item.item_type}</span><strong>— {item.quantity || 1}</strong>
+                                    </div>
+                                  ))}
+                                </div>
+                                <div className="border border-slate-700 p-1.5 mt-2 flex justify-between text-[11px] font-bold"><span>மொத்த எடை</span><span>{Number(loan.gross_weight || 0).toFixed(3)} கிராம்</span></div>
+                                <div className="mt-2 flex justify-between text-[11px]"><span>கடன் தொகை</span><strong>{formatCurrency(loan.loan_amount)}</strong></div>
+                                <div className="mt-1 flex justify-between text-[11px]"><span>கையில் பெற்ற தொகை</span><strong>{formatCurrency(loan.net_disbursed_amount || loan.loan_amount)}</strong></div>
+                                <div className="mt-3 border-t border-slate-500 pt-2 text-[10px]">
+                                  <div className="font-semibold">கூடுதலாக பெற்ற தொகை</div>
+                                  {(loan.repaymentsHistory || []).slice(0, 2).map((payment, idx) => (
+                                    <div key={payment.id || idx} className="flex justify-between"><span>{idx + 1}. {payment.payment_date || payment.date}</span><span>{formatCurrency(payment.total_paid || 0)}</span></div>
+                                  ))}
+                                  {!loan.repaymentsHistory?.length && <div className="text-slate-500">பதிவு இல்லை</div>}
+                                </div>
+                                {ticketPrintDesign.show_barcode !== false && <div className="flex justify-center mt-2"><PacketBarcodeSvg code={loan.packet_barcode || loan.pledge_no} width={160} height={20} /></div>}
+                              </div>
+                              <div className="col-span-4 p-3 text-[11px] leading-relaxed flex flex-col">
+                                {ticketPrintDesign.show_jewel_photo !== false && (loan.jewelPhotos?.[0]
+                                  ? <img src={loan.jewelPhotos[0]} alt="Pledged jewel" className="w-[28mm] h-[26mm] object-cover border border-amber-500 mx-auto mb-1" />
+                                  : <div className="w-[28mm] h-[26mm] border border-dashed border-amber-500 flex flex-col items-center justify-center text-[9px] text-center text-amber-800 mx-auto mb-1"><Gem className="w-5 h-5" />No Item Photo</div>)}
+                                <div className="font-bold border-b border-slate-500">நிபந்தனைகள்</div>
+                                <p className="mt-1">1. மூன்று மாதத்திற்கு ஒரு முறை வட்டி செலுத்தி, ஆறு மாதத்திற்குள் கடனை புதுப்பித்துக் கொள்ளவும்.</p>
+                                <p className="mt-1">2. தவணைத் தொகையைச் செலுத்தத் தவறினால், அடகு பொருள் சட்டப்படி ஏலம் விடப்படும்.</p>
+                                <div className="mt-auto pt-3 text-right">கையொப்பம்<br />____________________</div>
+                              </div>
+                            </div>
+                          </div>
                         </>
                       )}
 
+                      {ticketPrintDesign.print_layout !== 'pocket_copy' && <>
                       {/* SCISSOR CUT DIVIDER FOR JEWEL POUCH POCKET SLIP */}
                       <div className="flex items-center gap-2 py-0.5 text-slate-600 select-none">
                         <Scissors className="w-3.5 h-3.5 shrink-0 text-slate-600" />
@@ -2623,6 +2758,7 @@ export default function PawnTicketModal({
                           </div>
                         </div>
                       </div>
+                      </>}
                     </div>
                   );
                 })()}

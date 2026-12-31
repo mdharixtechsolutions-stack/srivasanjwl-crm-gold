@@ -1187,6 +1187,7 @@ export default function App() {
       {repayModalPledge && (
         <RepaymentModal
           pledge={repayModalPledge}
+          repayments={repaymentsList}
           companies={permittedCompanies}
           companyProfile={activeCompanyObj || systemSettings?.company_profile}
           layout={repayFromFullView ? 'landscape' : 'landscape'}

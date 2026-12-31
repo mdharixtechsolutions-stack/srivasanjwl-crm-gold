@@ -485,6 +485,59 @@ body {
     page-break-inside: avoid;
     break-inside: avoid;
   }
+
+  .pledge360-pocket-second {
+    min-height: 130mm;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+  }
+
+  .pledge-pocket-row {
+    page-break-inside: avoid !important;
+    break-inside: avoid-page !important;
+  }
+
+  .pledge360-office-copy {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+
+  .print-pocket-layout,
+  [data-print-format="a5-pocket"] {
+    page: pledgePocket;
+    width: 200mm !important;
+    max-width: 200mm !important;
+    min-height: 130mm !important;
+    margin: 0 auto !important;
+    padding: 2mm !important;
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+  }
+
+  #pledge360-print-document.print-pocket-layout,
+  #pledge360-print-document[data-print-format="a5-pocket"] {
+    position: static !important;
+    inset: auto !important;
+    width: 204mm !important;
+    max-width: 204mm !important;
+    min-height: 130mm !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: visible !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid-page !important;
+    page-break-after: avoid !important;
+    break-after: avoid-page !important;
+  }
+
+  @page pledgePocket {
+    size: A5 landscape;
+    margin: 2mm;
+  }
 }
 
 /* Ensure all popup modals align cleanly and scroll inside mobile/APK viewports */

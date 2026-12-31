@@ -26,6 +26,7 @@ import { exportReceiptToPDF } from '../utils/exportUtils.js';
 
 export default function RepaymentModal({
   pledge,
+  repayments = [],
   companyProfile = {},
   companies = [],
   layout = 'landscape',
@@ -57,6 +58,7 @@ export default function RepaymentModal({
   const [remarks, setRemarks] = useState('');
   const [selectedReleaseIds, setSelectedReleaseIds] = useState([]);
   const [completedReceipt, setCompletedReceipt] = useState(null);
+  const [showEstimateVoucher, setShowEstimateVoucher] = useState(false);
   const [receiptPrintFormat, setReceiptPrintFormat] = useState(() =>
     companyProfile?.receipt_printer_type === 'thermal_80mm' || companyProfile?.receipt_printer_type === 'thermal_3inch'
       ? 'thermal'
@@ -116,6 +118,24 @@ export default function RepaymentModal({
       .map((it, idx) => ({ ...it, _itemId: Number(it.id ?? idx + 1) }))
       .filter((it) => it.status !== 'released');
   }, [pledge?.items]);
+
+  const pledgeRepaymentHistory = useMemo(() => {
+    const related = [
+      ...(Array.isArray(pledge?.repayments) ? pledge.repayments : []),
+      ...(Array.isArray(repayments) ? repayments.filter((row) =>
+        Number(row.pledge_id) === Number(pledge?.id) ||
+        (pledge?.pledge_no && row.pledge_no === pledge.pledge_no)
+      ) : [])
+    ];
+    const unique = new Map();
+    related.forEach((row, idx) => {
+      if (row.bill_status === 'cancelled') return;
+      unique.set(row.id || row.receipt_no || `${row.payment_date || row.created_at}-${idx}`, row);
+    });
+    return [...unique.values()].sort((a, b) =>
+      new Date(a.payment_date || a.created_at || 0).getTime() - new Date(b.payment_date || b.created_at || 0).getTime()
+    );
+  }, [pledge?.id, pledge?.pledge_no, pledge?.repayments, repayments]);
 
   const partReleasePreview = useMemo(() => {
     const released = activeItems.filter((it) => selectedReleaseIds.includes(it._itemId));
@@ -1226,6 +1246,15 @@ export default function RepaymentModal({
                 Balance After: <strong className="text-amber-900 font-bold">₹{(releasePacket && paymentType !== 'part_release' ? 0 : remainingPrincipalAfterPayment).toLocaleString('en-IN')}</strong>
               </div>
               <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  disabled={loadingQuote}
+                  onClick={() => setShowEstimateVoucher(true)}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black flex items-center gap-2 shadow-sm disabled:opacity-50 cursor-pointer"
+                >
+                  <FileText className="w-4 h-4" />
+                  <span>Issue Estimate Voucher</span>
+                </button>
                 {onBackToFullView && (
                   <button
                     type="button"
@@ -1257,6 +1286,98 @@ export default function RepaymentModal({
               </div>
             </div>
           </form>
+        )}
+
+        {showEstimateVoucher && (
+          <div className="fixed inset-0 z-[90] bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6 overflow-y-auto print:static print:inset-auto print:bg-white print:p-0 print:overflow-visible">
+            <div className="relative mx-auto my-3 w-full max-w-4xl rounded-2xl bg-white shadow-2xl print:my-0 print:max-w-none print:w-full print:rounded-none print:shadow-none">
+              <div className="print:hidden sticky top-0 z-10 flex items-center justify-between gap-3 rounded-t-2xl border-b border-slate-200 bg-white p-3 sm:p-4">
+                <div>
+                  <div className="font-black text-slate-900">Estimate Voucher Preview</div>
+                  <div className="text-xs text-slate-500">Customer and current settlement estimate</div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700">
+                    <Printer className="h-4 w-4" /> Print Voucher
+                  </button>
+                  <button type="button" onClick={() => setShowEstimateVoucher(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Close</button>
+                </div>
+              </div>
+
+              <div id="pledge360-print-document" data-printable="true" data-print-format="a4" className="printable-area print-a4-receipt mx-auto space-y-4 bg-white p-6 text-slate-900 sm:p-8">
+                <div className="border-b-2 border-slate-900 pb-3 text-center">
+                  <div className="text-xl font-black uppercase text-amber-900">{selectedCompanyObj?.company_name || effectiveCompanyName}</div>
+                  <div className="text-xs text-slate-600">{selectedCompanyObj?.address || ''}{selectedCompanyObj?.phone ? ` • Ph: ${selectedCompanyObj.phone}` : ''}</div>
+                  <div className="mt-2 inline-block rounded border border-amber-500 bg-amber-50 px-4 py-1 text-sm font-black uppercase text-amber-950">Estimate Voucher / முன்கணிப்பு வவுச்சர்</div>
+                  <div className="mt-1 text-[10px] font-bold uppercase tracking-wide text-slate-500">Estimate only · Payment not posted</div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 border-b border-slate-200 pb-3 text-sm">
+                  <div>Voucher Date: <strong className="font-mono">{paymentDate}</strong></div>
+                  <div className="text-right">Packet No: <strong className="font-mono">{pledge.pledge_no}</strong></div>
+                  <div>Loan Date: <strong className="font-mono">{loanDateDisplay}</strong></div>
+                  <div className="text-right">Settlement: <strong>{paymentTypeBadgeText}</strong></div>
+                </div>
+
+                <div className="rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm">
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-slate-500">Customer</div>
+                  <div className="font-bold">{pledge.customer_name || pledge.customer?.full_name || '—'}</div>
+                  <div>{pledge.customer_phone || pledge.customer?.phone || ''}</div>
+                  <div>{pledge.customer_address || pledge.customer?.address || ''}</div>
+                </div>
+
+                <table className="w-full border-collapse text-sm">
+                  <tbody>
+                    <tr><td className="border border-slate-300 px-3 py-2">Principal</td><td className="border border-slate-300 px-3 py-2 text-right font-mono">₹{Number(principalPaid || 0).toLocaleString('en-IN')}</td></tr>
+                    <tr><td className="border border-slate-300 px-3 py-2">Interest</td><td className="border border-slate-300 px-3 py-2 text-right font-mono">₹{Number(interestPaid || 0).toLocaleString('en-IN')}</td></tr>
+                    <tr><td className="border border-slate-300 px-3 py-2">Penalty</td><td className="border border-slate-300 px-3 py-2 text-right font-mono">₹{Number(penaltyPaid || 0).toLocaleString('en-IN')}</td></tr>
+                    <tr><td className="border border-slate-300 px-3 py-2">Discount</td><td className="border border-slate-300 px-3 py-2 text-right font-mono">−₹{Number(discountAmount || 0).toLocaleString('en-IN')}</td></tr>
+                    <tr className="bg-emerald-50 text-base font-black"><td className="border border-slate-300 px-3 py-2">Estimated Collection</td><td className="border border-slate-300 px-3 py-2 text-right font-mono">₹{totalCalculated.toLocaleString('en-IN')}</td></tr>
+                    <tr><td className="border border-slate-300 px-3 py-2">Balance After Estimate</td><td className="border border-slate-300 px-3 py-2 text-right font-mono">₹{(releasePacket && paymentType !== 'part_release' ? 0 : remainingPrincipalAfterPayment).toLocaleString('en-IN')}</td></tr>
+                  </tbody>
+                </table>
+
+                <div className="border-t border-slate-300 pt-3">
+                  <div className="mb-2 text-sm font-black">முந்தைய அசல் / வட்டி வசூல் விவரம்</div>
+                  <table className="w-full border-collapse text-sm">
+                    <thead><tr className="bg-slate-100"><th className="border border-slate-300 px-3 py-2 text-left">தேதி</th><th className="border border-slate-300 px-3 py-2 text-right">அசல்</th><th className="border border-slate-300 px-3 py-2 text-right">வட்டி</th></tr></thead>
+                    <tbody>
+                      {pledgeRepaymentHistory.length ? pledgeRepaymentHistory.map((row, idx) => (
+                        <tr key={row.id || row.receipt_no || idx}>
+                          <td className="border border-slate-300 px-3 py-2 font-mono">{row.payment_date || row.created_at?.slice?.(0, 10) || '—'}</td>
+                          <td className="border border-slate-300 px-3 py-2 text-right font-mono">₹{Number(row.principal_paid || 0).toLocaleString('en-IN')}</td>
+                          <td className="border border-slate-300 px-3 py-2 text-right font-mono">₹{Number(row.interest_paid || 0).toLocaleString('en-IN')}</td>
+                        </tr>
+                      )) : <tr><td colSpan="3" className="border border-slate-300 px-3 py-3 text-center text-slate-500">முந்தைய வசூல் பதிவு இல்லை</td></tr>}
+                    </tbody>
+                    {pledgeRepaymentHistory.length > 0 && <tfoot><tr className="bg-slate-50 font-bold"><td className="border border-slate-300 px-3 py-2">மொத்தம்</td><td className="border border-slate-300 px-3 py-2 text-right font-mono">₹{pledgeRepaymentHistory.reduce((sum, row) => sum + Number(row.principal_paid || 0), 0).toLocaleString('en-IN')}</td><td className="border border-slate-300 px-3 py-2 text-right font-mono">₹{pledgeRepaymentHistory.reduce((sum, row) => sum + Number(row.interest_paid || 0), 0).toLocaleString('en-IN')}</td></tr></tfoot>}
+                  </table>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-sm">
+                  <div>Payment Mode: <strong className="uppercase">{paymentMode}</strong></div>
+                  <div className="text-right">Interest Days: <strong>{calcQuote?.days_elapsed ?? 0}</strong></div>
+                  {releasePacket && <div className="col-span-2">Gold handover to: <strong>{goldDeliveredTo || pledge.customer_name || pledge.customer?.full_name}</strong></div>}
+                  {transactionRef && <div className="col-span-2">Reference: <strong className="font-mono">{transactionRef}</strong></div>}
+                </div>
+
+                {activeItems.length > 0 && (
+                  <div className="border-t border-slate-300 pt-3">
+                    <div className="mb-2 text-xs font-black uppercase">Pledged Ornaments</div>
+                    <table className="w-full border-collapse text-xs">
+                      <thead><tr className="bg-slate-100"><th className="border border-slate-300 p-2 text-left">Item</th><th className="border border-slate-300 p-2">Qty</th><th className="border border-slate-300 p-2">Net Weight</th></tr></thead>
+                      <tbody>{activeItems.map((item, idx) => <tr key={item._itemId || idx}><td className="border border-slate-300 p-2">{item.item_description || item.item_type || item.item_name || 'Gold Ornament'}</td><td className="border border-slate-300 p-2 text-center">{item.quantity || 1}</td><td className="border border-slate-300 p-2 text-right">{Number(item.net_weight || 0).toFixed(3)}g</td></tr>)}</tbody>
+                    </table>
+                  </div>
+                )}
+
+                <div className="flex justify-between gap-6 pt-8 text-xs font-bold">
+                  <div className="w-1/2 border-t border-slate-700 pt-1">Customer Signature</div>
+                  <div className="w-1/2 border-t border-slate-700 pt-1 text-right">Authorized Signatory</div>
+                </div>
+              </div>
+            </div>
+          </div>
         )}
       </div>
     </div>

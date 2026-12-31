@@ -263,7 +263,7 @@ export default function StaffSettingsView({
   const DEFAULT_PLEDGE_PRINT_DESIGN = {
     header_title: 'PLEDGE TICKET & GOLD APPRAISAL CONTRACT',
     sub_title: 'Authorized Pawn Brokers & Gold Loan Bankers',
-    print_layout: 'dual_copy', // 'dual_copy' | 'single_copy' | 'thermal_80mm'
+    print_layout: 'pocket_copy', // 'dual_copy' | 'single_copy' | 'pocket_copy' | 'thermal_80mm'
     paper_size: 'a4', // 'a4' | 'a5' | 'thermal'
     show_company_logo: true,
     show_branch_details: true,
@@ -2461,6 +2461,7 @@ export default function StaffSettingsView({
                             >
                               <option value="dual_copy">Dual Copy (Company + Customer on 1 Sheet)</option>
                               <option value="single_copy">Single Copy (Full Page Customer Copy)</option>
+                              <option value="pocket_copy">A5 Pocket Copy (Reference Layout)</option>
                               <option value="thermal_80mm">Thermal Roll (80mm POS Slip)</option>
                             </select>
                             <span className="text-[11px] text-slate-500 mt-1 block">
