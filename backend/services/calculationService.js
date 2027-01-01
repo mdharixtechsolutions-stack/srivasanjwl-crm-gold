@@ -25,6 +25,12 @@ function computeSlabRemainderInterest({
   }
 
   if (remDaysInCycle <= slabDays) {
+    if (withinSlabCalc === 'grace_zero') {
+      return {
+        remInterest: 0,
+        slabNote: `within grace (${remDaysInCycle} <= ${slabDays}d, no extra charge)`
+      };
+    }
     if (withinSlabCalc === 'half_month') {
       return {
         remInterest: monthlyInterest * 0.5,
@@ -119,7 +125,8 @@ function computeBaseSegmentInterest({
     };
   }
 
-  if ((mode === 'slab' || scheme.calc_type === 'slab') && Array.isArray(scheme.slab_config) && scheme.slab_config.length > 0) {
+  const hasSlabConfig = Array.isArray(scheme.slab_config) && scheme.slab_config.length > 0;
+  if ((mode === 'slab' || mode === 'single' || scheme.calc_type === 'slab') && hasSlabConfig) {
     let remDays = segmentDays;
     let total = 0;
     const sortedTiers = [...scheme.slab_config].sort((a, b) => Number(a.from_month) - Number(b.from_month));

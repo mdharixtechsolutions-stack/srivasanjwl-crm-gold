@@ -128,11 +128,12 @@ export default function MastersView({
     overdue_penalty_rate: 2.0,
     calc_type: 'Simple Interest',
     slab_days: 15,
-    within_slab_calc: 'day_wise', // 'day_wise' | 'half_month' | 'full_month'
+    within_slab_calc: 'day_wise', // 'day_wise' | 'half_month' | 'full_month' | 'grace_zero'
     beyond_slab_calc: 'full_month', // 'full_month' | 'day_wise' | 'next_slab'
     interest_rounding: 'nearest_1', // 'none' | 'nearest_1' | 'nearest_10' | 'nearest_100'
     finish_month: 12,
     finish_month_after_int_pct: '',
+    single_slab_enabled: false,
     monthly_rates: [
       { month: 1, rate_monthly: 1.0, rate_annual: 12.0 },
       { month: 2, rate_monthly: 1.25, rate_annual: 15.0 },
@@ -205,6 +206,7 @@ export default function MastersView({
         interest_rounding: 'nearest_1',
         finish_month: 12,
         finish_month_after_int_pct: '',
+        single_slab_enabled: false,
         monthly_rates: [
           { month: 1, rate_monthly: 1.0, rate_annual: 12.0 },
           { month: 2, rate_monthly: 1.25, rate_annual: 15.0 },
@@ -266,6 +268,8 @@ export default function MastersView({
           item.finish_month_after_int_pct !== undefined && Number(item.finish_month_after_int_pct) > 0
             ? String(item.finish_month_after_int_pct)
             : '',
+        single_slab_enabled:
+          detectedMode === 'single' && Array.isArray(item.slab_config) && item.slab_config.length > 0,
         monthly_rates:
           Array.isArray(item.monthly_rates) && item.monthly_rates.length > 0
             ? item.monthly_rates
@@ -416,11 +420,12 @@ export default function MastersView({
         }
       } else if (activeTab === 'schemes') {
         const mode = schemeForm.scheme_mode || 'single';
+        const singleHasTiers = mode === 'single' && schemeForm.single_slab_enabled && Array.isArray(schemeForm.slab_config) && schemeForm.slab_config.length > 0;
         const baseMonthly =
           mode === 'monthly' && schemeForm.monthly_rates.length > 0
             ? Number(schemeForm.monthly_rates[0].rate_monthly || 1.5)
-            : mode === 'slab' && schemeForm.slab_config.length > 0
-              ? Number(schemeForm.slab_config[0].rate_pm || 1.5)
+            : (mode === 'slab' || singleHasTiers) && schemeForm.slab_config.length > 0
+              ? Number(schemeForm.slab_config[0].rate_pm || schemeForm.interest_rate_monthly || 1.5)
               : Number(schemeForm.interest_rate_monthly || 1.5);
 
         const payload = {
@@ -446,7 +451,12 @@ export default function MastersView({
               ? Number(schemeForm.interest_rate_annual || (baseMonthly * 12).toFixed(2))
               : Number((baseMonthly * 12).toFixed(2)),
           monthly_rates: mode === 'monthly' ? schemeForm.monthly_rates : [],
-          slab_config: mode === 'slab' ? schemeForm.slab_config : null,
+          slab_config:
+            mode === 'slab'
+              ? schemeForm.slab_config
+              : singleHasTiers
+                ? schemeForm.slab_config
+                : null,
           slab_days: Number(schemeForm.slab_days || 15),
           within_slab_calc: schemeForm.within_slab_calc || 'day_wise',
           beyond_slab_calc: schemeForm.beyond_slab_calc || 'full_month',
@@ -938,7 +948,7 @@ export default function MastersView({
                             </span>
                           )}
                         </div>
-                      ) : mode === 'slab' && Array.isArray(s.slab_config) && s.slab_config.length > 0 ? (
+                      ) : (mode === 'slab' || mode === 'single') && Array.isArray(s.slab_config) && s.slab_config.length > 0 ? (
                         <div className="flex flex-wrap gap-1 max-w-xs">
                           {s.slab_config.map((sl, idx) => (
                             <span
@@ -965,7 +975,7 @@ export default function MastersView({
                         Slab: <strong>{s.slab_days !== undefined ? s.slab_days : 15} Days</strong>
                       </div>
                       <div className="text-[10px] text-slate-500">
-                        &le;{s.slab_days !== undefined ? s.slab_days : 15}d: {s.within_slab_calc === 'half_month' ? 'Half Month' : s.within_slab_calc === 'full_month' ? 'Full Month' : 'Day-wise'} &bull; &gt;{s.slab_days !== undefined ? s.slab_days : 15}d: {s.beyond_slab_calc === 'day_wise' ? 'Day-wise' : s.beyond_slab_calc === 'next_slab' ? 'Next Slab' : 'Full Month'}
+                        &le;{s.slab_days !== undefined ? s.slab_days : 15}d: {s.within_slab_calc === 'grace_zero' ? 'Grace (₹0)' : s.within_slab_calc === 'half_month' ? 'Half Month' : s.within_slab_calc === 'full_month' ? 'Full Month' : 'Day-wise'} &bull; &gt;{s.slab_days !== undefined ? s.slab_days : 15}d: {s.beyond_slab_calc === 'day_wise' ? 'Day-wise' : s.beyond_slab_calc === 'next_slab' ? 'Next Slab' : 'Full Month'}
                       </div>
                       <div className="text-[10px] text-amber-800 font-mono">
                         Rounding: {s.interest_rounding === 'none' ? 'None' : s.interest_rounding === 'nearest_10' ? '₹10' : s.interest_rounding === 'nearest_100' ? '₹100' : '₹1'}
@@ -1337,8 +1347,8 @@ export default function MastersView({
               const effMonthlyRate =
                 schemeForm.scheme_mode === 'monthly' && schemeForm.monthly_rates.length > 0
                   ? Number(schemeForm.monthly_rates[0].rate_monthly || 1.5)
-                  : schemeForm.scheme_mode === 'slab' && schemeForm.slab_config.length > 0
-                    ? Number(schemeForm.slab_config[0].rate_pm || 1.5)
+                  : (schemeForm.scheme_mode === 'slab' || (schemeForm.scheme_mode === 'single' && schemeForm.single_slab_enabled)) && schemeForm.slab_config.length > 0
+                    ? Number(schemeForm.slab_config[0].rate_pm || schemeForm.interest_rate_monthly || 1.5)
                     : Number(schemeForm.interest_rate_monthly || 1.5);
               const effAnnualRate = (effMonthlyRate * 12).toFixed(2);
               const effFinishMonth = Number(schemeForm.finish_month || schemeForm.tenure_months || 12);
@@ -1347,6 +1357,172 @@ export default function MastersView({
                 schemeForm.scheme_mode === 'monthly'
                   ? schemeForm.monthly_rates.length
                   : Number(schemeForm.total_dues || schemeForm.tenure_months || 12);
+
+              const renderTieredSlabEditor = (isSingleMode = false) => {
+                const isActive = !isSingleMode || Boolean(schemeForm.single_slab_enabled);
+                return (
+                  <div className={isSingleMode ? 'space-y-2.5 pt-3 border-t border-slate-100' : 'space-y-3'}>
+                    <div className="flex items-center justify-between gap-2 pb-2 border-b border-purple-100">
+                      <div>
+                        <span className="text-xs font-extrabold uppercase tracking-wider text-purple-900 block">
+                          Tiered Slab Intervals (From–To Mos)
+                        </span>
+                        <span className="text-[10px] text-purple-700">
+                          {isSingleMode
+                            ? 'Optional: configure step-up month intervals (e.g. 1–12: 2%, 13–24: 2.5%, 25–36: 3%).'
+                            : 'Configure ascending or promotional month tiers.'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {isSingleMode && isActive && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSchemeForm((prev) => ({ ...prev, single_slab_enabled: false }))
+                            }
+                            className="px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-600 font-bold text-[10px] cursor-pointer"
+                          >
+                            Clear
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSchemeForm((prev) => {
+                              if (isSingleMode && !prev.single_slab_enabled) {
+                                const baseRate = Number(prev.interest_rate_monthly || 2) || 2;
+                                const firstTo = Math.max(1, Number(prev.tenure_months || 12) || 12);
+                                return {
+                                  ...prev,
+                                  single_slab_enabled: true,
+                                  slab_config: [
+                                    {
+                                      from_month: 1,
+                                      to_month: firstTo,
+                                      rate_pm: baseRate,
+                                      rate_pa: Number((baseRate * 12).toFixed(2))
+                                    }
+                                  ]
+                                };
+                              }
+                              const last = prev.slab_config[prev.slab_config.length - 1];
+                              const nextFrom = last ? Number(last.to_month) + 1 : 1;
+                              const nextTo = nextFrom + (isSingleMode ? 11 : 2);
+                              const nextRate = isSingleMode && last
+                                ? Number((Number(last.rate_pm || 2) + 0.5).toFixed(2))
+                                : 2.0;
+                              return {
+                                ...prev,
+                                single_slab_enabled: isSingleMode ? true : prev.single_slab_enabled,
+                                tenure_months: Math.max(Number(prev.tenure_months || 0), nextTo),
+                                total_dues: Math.max(Number(prev.total_dues || 0), nextTo),
+                                slab_config: [
+                                  ...prev.slab_config,
+                                  { from_month: nextFrom, to_month: nextTo, rate_pm: nextRate, rate_pa: Number((nextRate * 12).toFixed(2)) }
+                                ]
+                              };
+                            })
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-800 text-white font-bold text-[11px] cursor-pointer"
+                        >
+                          + Add Tier
+                        </button>
+                      </div>
+                    </div>
+
+                    {isActive && (
+                      <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
+                        {schemeForm.slab_config.map((tier, idx) => (
+                          <div
+                            key={idx}
+                            className="grid grid-cols-12 items-center gap-2 bg-purple-50/40 border border-purple-200/80 rounded-lg px-2.5 py-1.5"
+                          >
+                            <div className="col-span-3 flex items-center gap-1">
+                              <span className="text-[10px] text-slate-500">From</span>
+                              <input
+                                type="number"
+                                min="1"
+                                value={tier.from_month}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setSchemeForm((prev) => ({
+                                    ...prev,
+                                    slab_config: prev.slab_config.map((s, i) =>
+                                      i === idx ? { ...s, from_month: val } : s
+                                    )
+                                  }));
+                                }}
+                                className="w-12 bg-white border border-slate-300 rounded px-1.5 py-1 font-mono font-bold"
+                              />
+                            </div>
+                            <div className="col-span-3 flex items-center gap-1">
+                              <span className="text-[10px] text-slate-500">To</span>
+                              <input
+                                type="number"
+                                min={tier.from_month}
+                                value={tier.to_month}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setSchemeForm((prev) => ({
+                                    ...prev,
+                                    slab_config: prev.slab_config.map((s, i) =>
+                                      i === idx ? { ...s, to_month: val } : s
+                                    )
+                                  }));
+                                }}
+                                className="w-12 bg-white border border-slate-300 rounded px-1.5 py-1 font-mono font-bold"
+                              />
+                            </div>
+                            <div className="col-span-3 flex items-center gap-1">
+                              <input
+                                type="number"
+                                step="0.05"
+                                min="0.1"
+                                value={tier.rate_pm}
+                                onChange={(e) => {
+                                  const val = Number(e.target.value);
+                                  setSchemeForm((prev) => ({
+                                    ...prev,
+                                    slab_config: prev.slab_config.map((s, i) =>
+                                      i === idx ? { ...s, rate_pm: val, rate_pa: Number((val * 12).toFixed(2)) } : s
+                                    )
+                                  }));
+                                }}
+                                className="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold text-purple-900"
+                              />
+                              <span className="text-[10px] text-slate-500">%/m</span>
+                            </div>
+                            <div className="col-span-2 font-mono text-[10px] text-slate-600 text-right">
+                              {Number(tier.rate_pa || tier.rate_pm * 12).toFixed(1)}%
+                            </div>
+                            <div className="col-span-1 text-right">
+                              {(isSingleMode || schemeForm.slab_config.length > 1) && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setSchemeForm((prev) => {
+                                      const next = prev.slab_config.filter((_, i) => i !== idx);
+                                      return {
+                                        ...prev,
+                                        single_slab_enabled: isSingleMode ? next.length > 0 : prev.single_slab_enabled,
+                                        slab_config: next.length > 0 ? next : prev.slab_config
+                                      };
+                                    })
+                                  }
+                                  className="text-slate-400 hover:text-red-600 p-0.5 cursor-pointer"
+                                  title="Remove Tier"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              };
 
               return (
                 <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 text-xs bg-slate-50/70">
@@ -1501,6 +1677,7 @@ export default function MastersView({
                                 />
                               </div>
                             </div>
+                            {renderTieredSlabEditor(true)}
                           </div>
                         )}
 
@@ -1643,139 +1820,7 @@ export default function MastersView({
                         )}
 
                         {/* MODE 3: SLAB / TIERED INTERVAL SCHEME */}
-                        {schemeForm.scheme_mode === 'slab' && (
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between gap-2 pb-2 border-b border-purple-100">
-                              <div>
-                                <span className="text-xs font-extrabold uppercase tracking-wider text-purple-900 block">
-                                  Tiered Slab Intervals (From–To Mos)
-                                </span>
-                                <span className="text-[10px] text-purple-700">
-                                  Configure ascending or promotional month tiers.
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setSchemeForm((prev) => {
-                                    const last = prev.slab_config[prev.slab_config.length - 1];
-                                    const nextFrom = last ? Number(last.to_month) + 1 : 1;
-                                    const nextTo = nextFrom + 2;
-                                    return {
-                                      ...prev,
-                                      tenure_months: nextTo,
-                                      total_dues: nextTo,
-                                      slab_config: [
-                                        ...prev.slab_config,
-                                        { from_month: nextFrom, to_month: nextTo, rate_pm: 2.0, rate_pa: 24.0 }
-                                      ]
-                                    };
-                                  })
-                                }
-                                className="px-2.5 py-1 rounded-lg bg-purple-700 hover:bg-purple-800 text-white font-bold text-[11px] cursor-pointer"
-                              >
-                                + Add Tier
-                              </button>
-                            </div>
-
-                            <div className="space-y-1.5 max-h-64 overflow-y-auto pr-1">
-                              {schemeForm.slab_config.map((tier, idx) => (
-                                <div
-                                  key={idx}
-                                  className="grid grid-cols-12 items-center gap-2 bg-purple-50/40 border border-purple-200/80 rounded-lg px-2.5 py-1.5"
-                                >
-                                  <div className="col-span-3 flex items-center gap-1">
-                                    <span className="text-[10px] text-slate-500">From</span>
-                                    <input
-                                      type="number"
-                                      min="1"
-                                      value={tier.from_month}
-                                      onChange={(e) => {
-                                        const val = Number(e.target.value);
-                                        setSchemeForm((prev) => ({
-                                          ...prev,
-                                          slab_config: prev.slab_config.map((s, i) =>
-                                            i === idx ? { ...s, from_month: val } : s
-                                          )
-                                        }));
-                                      }}
-                                      className="w-12 bg-white border border-slate-300 rounded px-1.5 py-1 font-mono font-bold"
-                                    />
-                                  </div>
-                                  <div className="col-span-3 flex items-center gap-1">
-                                    <span className="text-[10px] text-slate-500">To</span>
-                                    <input
-                                      type="number"
-                                      min={tier.from_month}
-                                      value={tier.to_month}
-                                      onChange={(e) => {
-                                        const val = Number(e.target.value);
-                                        setSchemeForm((prev) => ({
-                                          ...prev,
-                                          slab_config: prev.slab_config.map((s, i) =>
-                                            i === idx ? { ...s, to_month: val } : s
-                                          )
-                                        }));
-                                      }}
-                                      className="w-12 bg-white border border-slate-300 rounded px-1.5 py-1 font-mono font-bold"
-                                    />
-                                  </div>
-                                  <div className="col-span-3 flex items-center gap-1">
-                                    <input
-                                      type="number"
-                                      step="0.05"
-                                      min="0.1"
-                                      value={tier.rate_pm}
-                                      onChange={(e) => {
-                                        const val = Number(e.target.value);
-                                        setSchemeForm((prev) => ({
-                                          ...prev,
-                                          slab_config: prev.slab_config.map((s, i) =>
-                                            i === idx ? { ...s, rate_pm: val, rate_pa: Number((val * 12).toFixed(2)) } : s
-                                          )
-                                        }));
-                                      }}
-                                      className="w-full bg-white border border-slate-300 rounded px-2 py-1 font-mono font-bold text-purple-900"
-                                    />
-                                    <span className="text-[10px] text-slate-500">%/m</span>
-                                  </div>
-                                  <div className="col-span-2 font-mono text-[10px] text-slate-600 text-right">
-                                    {Number(tier.rate_pa || tier.rate_pm * 12).toFixed(1)}%
-                                  </div>
-                                  <div className="col-span-1 text-right">
-                                    {schemeForm.slab_config.length > 1 && (
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setSchemeForm((prev) => ({
-                                            ...prev,
-                                            slab_config: prev.slab_config.filter((_, i) => i !== idx)
-                                          }))
-                                        }
-                                        className="text-slate-400 hover:text-red-600 p-0.5 cursor-pointer"
-                                        title="Remove Tier"
-                                      >
-                                        <X className="w-3.5 h-3.5" />
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Short Scheme Description */}
-                        <div className="pt-2 border-t border-slate-100">
-                          <label className="block font-bold text-slate-700 mb-1">Scheme Description / Counter Notes</label>
-                          <input
-                            type="text"
-                            value={schemeForm.description}
-                            onChange={(e) => setSchemeForm({ ...schemeForm, description: e.target.value })}
-                            placeholder="Short scheme summary visible to counter staff"
-                            className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-900 focus:bg-white focus:border-amber-500 focus:outline-none"
-                          />
-                        </div>
+                        {schemeForm.scheme_mode === 'slab' && renderTieredSlabEditor(false)}
                       </div>
 
                       {/* COLUMN 2: 15-Day Slab & Finish Month After Int % Settings (4 cols on xl) */}
@@ -1821,6 +1866,7 @@ export default function MastersView({
                                 onChange={(e) => setSchemeForm({ ...schemeForm, within_slab_calc: e.target.value })}
                                 className="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold text-slate-900 focus:border-amber-500 focus:outline-none"
                               >
+                                <option value="grace_zero">Grace Period / No Charge (₹0 extra)</option>
                                 <option value="day_wise">Day-wise Interest (Days / 30)</option>
                                 <option value="half_month">Fixed Half Month (15 Days)</option>
                                 <option value="full_month">Minimum 1 Month Interest</option>
@@ -1962,6 +2008,26 @@ export default function MastersView({
                               <span className="text-blue-200/80">Slab Threshold:</span>
                               <span className="font-mono font-bold">{schemeForm.slab_days || 15} Days</span>
                             </div>
+                            <div className="flex justify-between gap-2">
+                              <span className="text-blue-200/80">Within Slab:</span>
+                              <span className="font-mono font-bold text-emerald-300">
+                                {schemeForm.within_slab_calc === 'grace_zero'
+                                  ? 'Grace (₹0)'
+                                  : schemeForm.within_slab_calc === 'half_month'
+                                    ? 'Half Month'
+                                    : schemeForm.within_slab_calc === 'full_month'
+                                      ? 'Full Month'
+                                      : 'Day-wise'}
+                              </span>
+                            </div>
+                            {schemeForm.scheme_mode === 'single' && schemeForm.single_slab_enabled && schemeForm.slab_config.length > 0 && (
+                              <div className="flex justify-between gap-2">
+                                <span className="text-blue-200/80">Step-Up Tiers:</span>
+                                <span className="font-mono font-bold text-purple-300">
+                                  {schemeForm.slab_config.length} Tiers
+                                </span>
+                              </div>
+                            )}
                             <div className="flex justify-between gap-2">
                               <span className="text-blue-200/80">After Finish (M{effFinishMonth}):</span>
                               <span className="font-mono font-bold text-rose-300">

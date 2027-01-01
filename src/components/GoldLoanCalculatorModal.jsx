@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   CalendarClock
 } from 'lucide-react';
+import { getSilverRatePerGram } from '../utils/calcUtils.js';
 
 function buildClientEmiSchedule(principal, monthlyRatePercent, tenureMonths) {
   const P = Math.max(0, Number(principal) || 0);
@@ -69,7 +70,7 @@ export default function GoldLoanCalculatorModal({
   const getRateForPurity = (purity) => {
     if (purity === '24K') return Number(goldRates?.rate24k || 7850);
     if (purity === '18K') return Number(goldRates?.rate18k || 5890);
-    if (purity === 'Silver') return Math.round(Number(goldRates?.silverRate10g || 960) / 10);
+    if (purity === 'Silver') return getSilverRatePerGram(goldRates);
     return Number(goldRates?.rate22k || 7200);
   };
 
@@ -517,7 +518,7 @@ export default function GoldLoanCalculatorModal({
         <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div className="text-xs text-slate-500 flex items-center gap-1.5">
             <TrendingUp className="w-4 h-4 text-amber-600" />
-            Live benchmark: 22K ₹{Number(goldRates?.rate22k || 7200).toLocaleString('en-IN')}/g · 24K ₹{Number(goldRates?.rate24k || 7850).toLocaleString('en-IN')}/g
+            Live benchmark: 22K ₹{Number(goldRates?.rate22k || 7200).toLocaleString('en-IN')}/g · 24K ₹{Number(goldRates?.rate24k || 7850).toLocaleString('en-IN')}/g · Silver ₹{getSilverRatePerGram(goldRates).toLocaleString('en-IN')}/g
           </div>
           <div className="flex items-center gap-2.5">
             <button

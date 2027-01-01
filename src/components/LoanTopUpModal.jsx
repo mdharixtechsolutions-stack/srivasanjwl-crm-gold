@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api.js';
 import { exportToPDF } from '../utils/exportUtils.js';
+import { getSilverRatePerGram } from '../utils/calcUtils.js';
 
 function formatINR(val) {
   return `₹${Math.round(Number(val) || 0).toLocaleString('en-IN')}`;
@@ -47,7 +48,7 @@ export default function LoanTopUpModal({
   const liveGramRate = useMemo(() => {
     if (purity.includes('24')) return Number(goldRates?.rate24k || 8200);
     if (purity.includes('18')) return Number(goldRates?.rate18k || 6150);
-    if (purity.includes('SILVER')) return Number(goldRates?.silver_rate_per_kg || 92000) / 1000;
+    if (purity.includes('SILVER')) return getSilverRatePerGram(goldRates);
     return Number(goldRates?.rate22k || 7500);
   }, [purity, goldRates]);
 

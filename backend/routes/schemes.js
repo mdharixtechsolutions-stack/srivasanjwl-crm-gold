@@ -42,24 +42,27 @@ function normalizeSchemePayload(body = {}, existing = null) {
       ? JSON.parse(body.slab_config)
       : existing?.slab_config || [];
 
+  const allowSlabConfig = mode === 'slab' || (mode === 'single' && Array.isArray(body.slab_config) && body.slab_config.length > 0) || (mode === 'single' && body.slab_config === undefined && Array.isArray(existing?.slab_config) && existing.slab_config.length > 0);
   const slabConfig =
-    mode === 'slab'
-      ? rawSlabConfig.map((tier, idx) => {
-          const ratePm = Number(tier.rate_pm ?? tier.rate_monthly ?? 0);
-          const ratePa = Number(tier.rate_pa ?? tier.rate_annual ?? Number((ratePm * 12).toFixed(2)));
-          return {
-            from_month: Number(tier.from_month || idx + 1),
-            to_month: Number(tier.to_month || idx + 1),
-            rate_pm: Number.isFinite(ratePm) ? ratePm : 0,
-            rate_pa: Number.isFinite(ratePa) ? ratePa : 0
-          };
-        })
+    allowSlabConfig && Array.isArray(rawSlabConfig) && rawSlabConfig.length > 0
+      ? rawSlabConfig
+          .map((tier, idx) => {
+            const ratePm = Number(tier.rate_pm ?? tier.rate_monthly ?? 0);
+            const ratePa = Number(tier.rate_pa ?? tier.rate_annual ?? Number((ratePm * 12).toFixed(2)));
+            return {
+              from_month: Number(tier.from_month || idx + 1),
+              to_month: Number(tier.to_month || idx + 1),
+              rate_pm: Number.isFinite(ratePm) ? ratePm : 0,
+              rate_pa: Number.isFinite(ratePa) ? ratePa : 0
+            };
+          })
+          .sort((a, b) => a.from_month - b.from_month)
       : null;
 
   let derivedMonthlyRate = Number(body.interest_rate_monthly ?? existing?.interest_rate_monthly ?? 0);
   if (mode === 'monthly' && monthlyRates.length > 0 && (!body.interest_rate_monthly || Number(body.interest_rate_monthly) <= 0)) {
     derivedMonthlyRate = monthlyRates[0].rate_monthly;
-  } else if (mode === 'slab' && Array.isArray(slabConfig) && slabConfig.length > 0 && (!body.interest_rate_monthly || Number(body.interest_rate_monthly) <= 0)) {
+  } else if ((mode === 'slab' || mode === 'single') && Array.isArray(slabConfig) && slabConfig.length > 0 && (!body.interest_rate_monthly || Number(body.interest_rate_monthly) <= 0)) {
     derivedMonthlyRate = slabConfig[0].rate_pm;
   }
 
@@ -98,7 +101,7 @@ function normalizeSchemePayload(body = {}, existing = null) {
     min_days: Number(body.min_days ?? existing?.min_days ?? 7),
     overdue_penalty_rate: Number(body.overdue_penalty_rate ?? existing?.overdue_penalty_rate ?? 2.0),
     slab_days: Number(body.slab_days !== undefined ? body.slab_days : (existing?.slab_days ?? 15)),
-    within_slab_calc: ['day_wise', 'half_month', 'full_month'].includes(body.within_slab_calc)
+    within_slab_calc: ['day_wise', 'half_month', 'full_month', 'grace_zero'].includes(body.within_slab_calc)
       ? body.within_slab_calc
       : (existing?.within_slab_calc || 'day_wise'),
     beyond_slab_calc: ['full_month', 'day_wise', 'next_slab'].includes(body.beyond_slab_calc)

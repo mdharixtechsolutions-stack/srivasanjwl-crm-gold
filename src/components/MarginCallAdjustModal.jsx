@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api.js';
 import { exportToPDF } from '../utils/exportUtils.js';
+import { getSilverRatePerGram } from '../utils/calcUtils.js';
 
 function formatINR(val) {
   return `₹${Math.round(Number(val) || 0).toLocaleString('en-IN')}`;
@@ -52,7 +53,7 @@ export default function MarginCallAdjustModal({
     const base22 = Number(compareRate22k) > 0 ? Number(compareRate22k) : Number(goldRates?.rate22k || 7500);
     if (purity.includes('24')) return Math.round(base22 * (24 / 22));
     if (purity.includes('18')) return Math.round(base22 * (18 / 22));
-    if (purity.includes('SILVER')) return Number(goldRates?.silver_rate_per_kg || 92000) / 1000;
+    if (purity.includes('SILVER')) return getSilverRatePerGram(goldRates);
     return Math.round(base22);
   }, [purity, compareRate22k, goldRates]);
 

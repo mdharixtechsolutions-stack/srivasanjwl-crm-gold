@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { compressImageFile } from '../utils/imageCompress.js';
+import { getSilverRatePerGram } from '../utils/calcUtils.js';
 import ThumbCaptureField from './ThumbCaptureField.jsx';
 import AiCustomerReviewPanel from './AiCustomerReviewPanel.jsx';
 import {
@@ -240,7 +241,7 @@ export default function PledgeForm({
   const is18K = purityKarat.includes('18K');
   const isSilver = purityKarat.toLowerCase().includes('silver');
   const currentGoldRate = isSilver
-    ? Math.round((Number(goldRates?.silverRate10g || 960)) / 10)
+    ? getSilverRatePerGram(goldRates)
     : is24K
       ? (goldRates?.rate24k || 7850)
       : is18K
@@ -2392,7 +2393,7 @@ export default function PledgeForm({
                   ))}
                 </div>
               )}
-              {selectedScheme && selectedScheme.scheme_mode === 'slab' && Array.isArray(selectedScheme.slab_config) && selectedScheme.slab_config.length > 0 && (
+              {selectedScheme && (selectedScheme.scheme_mode === 'slab' || selectedScheme.scheme_mode === 'single') && Array.isArray(selectedScheme.slab_config) && selectedScheme.slab_config.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {selectedScheme.slab_config.map((sl, idx) => (
                     <span

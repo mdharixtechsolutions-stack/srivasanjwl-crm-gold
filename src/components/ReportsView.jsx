@@ -27,6 +27,7 @@ import VaultAuditView from './VaultAuditView.jsx';
 import AuditReportsView from './AuditReportsView.jsx';
 import BillEditCancelModal from './BillEditCancelModal.jsx';
 import { api } from '../services/api';
+import { getSilverRatePerGram } from '../utils/calcUtils.js';
 import { canDo } from '../utils/permissions.js';
 import {
   isWithinDateRange,
@@ -94,7 +95,7 @@ export default function ReportsView({
   const liveRate22k = Number(goldRates?.rate22k || 7200);
   const liveRate24k = Number(goldRates?.rate24k || 7850);
   const liveRate18k = Number(goldRates?.rate18k || 5890);
-  const liveSilverPerGram = Number((Number(goldRates?.silverRate10g || 960) / 10).toFixed(2));
+  const liveSilverPerGram = getSilverRatePerGram(goldRates);
   const safeLtvThreshold = Number(goldRates?.safeLtvThreshold || stats?.ltvAlerts?.safeLtvThreshold || 75);
 
   const [rateCompareMode, setRateCompareMode] = useState('live'); // 'live' | 'custom'

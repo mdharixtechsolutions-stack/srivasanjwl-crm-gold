@@ -85,10 +85,12 @@ const store = {
     rate24k: 7850.00,
     rate22k: 7200.00,
     rate18k: 5890.00,
+    silverRatePerGram: 96.00,
     silverRate10g: 960.00,
     previousRate24k: 7920.00,
     previousRate22k: 7260.00,
     previousRate18k: 5940.00,
+    previousSilverRatePerGram: 97.00,
     previousSilverRate10g: 970.00,
     safeLtvThreshold: 75,
     updatedAt: new Date().toISOString(),
@@ -98,6 +100,7 @@ const store = {
         rate24k: 7960,
         rate22k: 7300,
         rate18k: 5970,
+        silverRatePerGram: 97.5,
         silverRate10g: 975
       },
       {
@@ -105,6 +108,7 @@ const store = {
         rate24k: 7920,
         rate22k: 7260,
         rate18k: 5940,
+        silverRatePerGram: 97,
         silverRate10g: 970
       },
       {
@@ -112,6 +116,7 @@ const store = {
         rate24k: 7850,
         rate22k: 7200,
         rate18k: 5890,
+        silverRatePerGram: 96,
         silverRate10g: 960
       }
     ]
@@ -1176,6 +1181,76 @@ function hydrateStoreFromDisk() {
   }
 }
 
+function ensureGoldRatesPerGram() {
+  if (!store.goldRates || typeof store.goldRates !== 'object') {
+    store.goldRates = {
+      rate24k: 7850,
+      rate22k: 7200,
+      rate18k: 5890,
+      silverRatePerGram: 96,
+      silverRate10g: 960,
+      previousRate24k: 7920,
+      previousRate22k: 7260,
+      previousRate18k: 5940,
+      previousSilverRatePerGram: 97,
+      previousSilverRate10g: 970,
+      safeLtvThreshold: 75,
+      updatedAt: new Date().toISOString(),
+      rateHistory: []
+    };
+    return true;
+  }
+
+  let changed = false;
+  const g = store.goldRates;
+  const round2 = (v) => Number(Number(v).toFixed(2));
+
+  if (!(Number(g.silverRatePerGram) > 0)) {
+    g.silverRatePerGram = Number(g.silverRate10g) > 0 ? round2(Number(g.silverRate10g) / 10) : 96;
+    changed = true;
+  } else {
+    const normalized = round2(g.silverRatePerGram);
+    if (normalized !== g.silverRatePerGram) {
+      g.silverRatePerGram = normalized;
+      changed = true;
+    }
+  }
+  const synced10g = round2(g.silverRatePerGram * 10);
+  if (Number(g.silverRate10g) !== synced10g) {
+    g.silverRate10g = synced10g;
+    changed = true;
+  }
+
+  if (!(Number(g.previousSilverRatePerGram) > 0)) {
+    g.previousSilverRatePerGram = Number(g.previousSilverRate10g) > 0
+      ? round2(Number(g.previousSilverRate10g) / 10)
+      : g.silverRatePerGram;
+    changed = true;
+  }
+  const syncedPrev10g = round2(g.previousSilverRatePerGram * 10);
+  if (Number(g.previousSilverRate10g) !== syncedPrev10g) {
+    g.previousSilverRate10g = syncedPrev10g;
+    changed = true;
+  }
+
+  if (Array.isArray(g.rateHistory)) {
+    for (const entry of g.rateHistory) {
+      if (!entry || typeof entry !== 'object') continue;
+      if (!(Number(entry.silverRatePerGram) > 0)) {
+        entry.silverRatePerGram = Number(entry.silverRate10g) > 0 ? round2(Number(entry.silverRate10g) / 10) : g.silverRatePerGram;
+        changed = true;
+      }
+      const entry10g = round2(Number(entry.silverRatePerGram) * 10);
+      if (Number(entry.silverRate10g) !== entry10g) {
+        entry.silverRate10g = entry10g;
+        changed = true;
+      }
+    }
+  }
+
+  return changed;
+}
+
 function ensureAreaMasterLocations() {
   if (!store.geo_locations || typeof store.geo_locations !== 'object') {
     store.geo_locations = { states: [], districts: [], cities: [], taluks: [], areas: [] };
@@ -1517,12 +1592,14 @@ export async function initDb() {
         if (!Array.isArray(store.staffLoginLogs)) store.staffLoginLogs = [];
         const areaSeedChanged = ensureAreaMasterLocations();
         const jewelSeedChanged = ensureJewelMasterItems();
-        if (areaSeedChanged || jewelSeedChanged) await syncStoreToMongo();
+        const ratesNormalized = ensureGoldRatesPerGram();
+        if (areaSeedChanged || jewelSeedChanged || ratesNormalized) await syncStoreToMongo();
         console.log(`[Sri Vasan Jewellers] Connected to MongoDB Atlas database "${MONGODB_DB_NAME}" and loaded ${docs.length} collections.`);
       } else {
         hydrateStoreFromDisk();
         ensureAreaMasterLocations();
         ensureJewelMasterItems();
+        ensureGoldRatesPerGram();
         await syncStoreToMongo();
         console.log(`[Sri Vasan Jewellers] Connected to MongoDB Atlas database "${MONGODB_DB_NAME}" and seeded initial store collections.`);
       }
@@ -1598,7 +1675,8 @@ export async function initDb() {
     hydrateStoreFromDisk();
     const areaSeedChanged = ensureAreaMasterLocations();
     const jewelSeedChanged = ensureJewelMasterItems();
-    if (areaSeedChanged || jewelSeedChanged) persistStore();
+    const ratesNormalized = ensureGoldRatesPerGram();
+    if (areaSeedChanged || jewelSeedChanged || ratesNormalized) persistStore();
   }
 }
 

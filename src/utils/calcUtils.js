@@ -5,7 +5,23 @@
  */
 
 /**
- * Calculates current market gold rate for a given purity.
+ * Resolves the live silver rate per gram in INR.
+ * Prefers `silverRatePerGram`, falling back to legacy `silverRate10g / 10` or `silver_rate_per_kg / 1000`.
+ * @param {object} goldRates - Gold & silver rates object
+ * @returns {number} Silver rate per gram in INR (rounded to 2 decimals)
+ */
+export function getSilverRatePerGram(goldRates) {
+  const perGram = Number(goldRates?.silverRatePerGram);
+  if (Number.isFinite(perGram) && perGram > 0) return Number(perGram.toFixed(2));
+  const per10g = Number(goldRates?.silverRate10g);
+  if (Number.isFinite(per10g) && per10g > 0) return Number((per10g / 10).toFixed(2));
+  const perKg = Number(goldRates?.silver_rate_per_kg);
+  if (Number.isFinite(perKg) && perKg > 0) return Number((perKg / 1000).toFixed(2));
+  return 96;
+}
+
+/**
+ * Calculates current market gold/silver rate for a given purity.
  * @param {string} purity - Karat purity string (e.g. '22K', '24K', '18K', 'SILVER')
  * @param {object} goldRates - Gold rates object
  * @returns {number} Rate per gram in INR
@@ -15,8 +31,7 @@ export function getRateForPurity(purity, goldRates) {
   if (p.includes('24')) return Number(goldRates?.rate24k || 7850);
   if (p.includes('18')) return Number(goldRates?.rate18k || 5890);
   if (p.includes('SILVER')) {
-    const silver10g = Number(goldRates?.silverRate10g || 960);
-    return Math.round(silver10g / 10);
+    return getSilverRatePerGram(goldRates);
   }
   return Number(goldRates?.rate22k || 7200);
 }
