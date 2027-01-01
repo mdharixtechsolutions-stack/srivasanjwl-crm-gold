@@ -42,6 +42,7 @@ import { api } from '../services/api.js';
 import CameraCaptureModal from './CameraCaptureModal.jsx';
 import SignaturePad from './SignaturePad.jsx';
 import IndicInput from './IndicInput.jsx';
+import JewelItemSearchSelect from './JewelItemSearchSelect.jsx';
 import IndicTextarea from './IndicTextarea.jsx';
 import LanguageSelectorBar from './LanguageSelectorBar.jsx';
 import CascadingLocationSelector from './CascadingLocationSelector.jsx';
@@ -1282,6 +1283,69 @@ export default function PledgeForm({
     setFeedback({ type: 'error', message: `No pledge packet or customer found matching "${code}".` });
   };
 
+  const focusNextFormField = (currentEl) => {
+    const form = currentEl?.closest?.('form');
+    if (!form || !currentEl) return;
+    const selector = [
+      'input:not([type="hidden"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([disabled]):not([readonly]):not([tabindex="-1"])',
+      'select:not([disabled]):not([tabindex="-1"])',
+      'button[data-enter-target="true"]:not([disabled]):not([tabindex="-1"])'
+    ].join(', ');
+
+    const fields = Array.from(form.querySelectorAll(selector)).filter((el) => {
+      if (el.offsetParent === null) return false;
+      const style = window.getComputedStyle(el);
+      return style.visibility !== 'hidden' && style.display !== 'none';
+    });
+
+    const currentIndex = fields.indexOf(currentEl);
+    if (currentIndex === -1) return;
+
+    const nextField = fields[currentIndex + 1];
+    if (nextField) {
+      nextField.focus();
+      if (
+        nextField.tagName.toUpperCase() === 'INPUT' &&
+        String(nextField.getAttribute('type') || '').toLowerCase() === 'number'
+      ) {
+        try {
+          nextField.select();
+        } catch {
+          // ignore select errors
+        }
+      }
+    }
+  };
+
+  const handleFormEnterKeyDown = (e) => {
+    if (
+      e.key !== 'Enter' ||
+      e.defaultPrevented ||
+      e.isComposing ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      e.shiftKey
+    ) {
+      return;
+    }
+
+    const target = e.target;
+    if (!target || typeof target.tagName !== 'string') return;
+    const tag = target.tagName.toUpperCase();
+    const type = String(target.getAttribute('type') || 'text').toLowerCase();
+
+    const isMovableField =
+      tag === 'SELECT' ||
+      (tag === 'INPUT' &&
+        !['hidden', 'file', 'button', 'submit', 'reset', 'checkbox', 'radio', 'range'].includes(type));
+
+    if (!isMovableField) return;
+
+    e.preventDefault();
+    focusNextFormField(target);
+  };
+
   return (
     <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-xs space-y-6">
       {/* Top Title Banner */}
@@ -1455,7 +1519,7 @@ export default function PledgeForm({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      <form onSubmit={handleSubmit} onKeyDown={handleFormEnterKeyDown} className="space-y-6">
         {/* SECTION 1: Customer Type Selection Toggle (New Customer vs Existing Customer) */}
         <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200">
@@ -1785,7 +1849,7 @@ export default function PledgeForm({
                     <select
                       value={newCustForm.relative_relation}
                       onChange={(e) => setNewCustForm({ ...newCustForm, relative_relation: e.target.value })}
-                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-slate-900 focus:border-amber-500 focus:outline-none"
+                      className="w-full bg-slate-50 border border-slate-300 rounded-lg px-2 py-2 text-slate-900 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 focus:outline-none"
                     >
                       <option value="S/O">S/O</option>
                       <option value="D/O">D/O</option>
@@ -1907,7 +1971,7 @@ export default function PledgeForm({
                   type="button"
                   onClick={handleQuickRegisterCustomer}
                   disabled={isRegisteringCust}
-                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-lg shadow-xs flex items-center gap-1.5"
+                  className="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-lg shadow-xs flex items-center gap-1.5 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:ring-offset-1 cursor-pointer"
                 >
                   {isRegisteringCust ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                   <span>Save Profile &amp; Link ID</span>
@@ -2109,17 +2173,14 @@ export default function PledgeForm({
                         const currentCategory = jewels.find((jewel) => Number(jewel.id) === Number(it.jewel_master_id))?.category || 'Gold';
                         const categoryItems = jewels.filter((jewel) => String(jewel.category || '').toLowerCase() === String(currentCategory).toLowerCase());
                         return (
-                      <select
-                        value={it.jewel_master_id}
-                        onChange={(e) => handleItemChange(idx, 'jewel_master_id', e.target.value)}
-                        className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-amber-500 focus:outline-none"
-                      >
-                        {categoryItems.map(j => (
-                          <option key={j.id} value={j.id}>
-                            {j.item_name} [{j.standard_purity}]
-                          </option>
-                        ))}
-                      </select>
+                          <JewelItemSearchSelect
+                            items={categoryItems}
+                            value={it.jewel_master_id}
+                            onChange={(selectedId) => handleItemChange(idx, 'jewel_master_id', selectedId)}
+                            onMoveNext={(el) => focusNextFormField(el)}
+                            placeholder="Type Tamil or English (e.g. தோடு / thodu)..."
+                            className="w-full bg-slate-50 border border-slate-300 rounded px-2 py-1.5 text-xs text-slate-800 focus:bg-white focus:border-amber-500 focus:ring-2 focus:ring-amber-200 focus:outline-none"
+                          />
                         );
                       })()}
                     </td>
@@ -2938,8 +2999,9 @@ export default function PledgeForm({
           </button>
           <button
             type="submit"
+            data-enter-target="true"
             disabled={isSubmitting || uploadingCustomerPhoto || uploadingJewelPhoto}
-            className={`w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 disabled:opacity-60 font-black text-xs rounded-xl shadow-md transition-all hover:scale-[1.01] active:scale-98 ${isEditMode
+            className={`w-full sm:w-auto flex items-center justify-center gap-2 px-6 py-2.5 disabled:opacity-60 font-black text-xs rounded-xl shadow-md transition-all hover:scale-[1.01] active:scale-98 focus:outline-none focus:ring-2 focus:ring-amber-600 focus:ring-offset-2 ${isEditMode
                 ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/20'
                 : renewingPledge
                   ? 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-500/20'
